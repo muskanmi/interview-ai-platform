@@ -25,10 +25,26 @@ public class InterviewAnswer {
     @Column(columnDefinition = "TEXT")
     private String answer;
 
+    /** Overall score from 0 to 10, derived from the three rubric scores. */
     private Integer score;
+
+    private Integer accuracyScore;
+
+    private Integer depthScore;
+
+    private Integer clarityScore;
 
     @Column(columnDefinition = "TEXT")
     private String feedback;
+
+    /** Improvement tips, one per line. */
+    @Column(columnDefinition = "TEXT")
+    private String improvements;
+
+    @Column(columnDefinition = "TEXT")
+    private String idealAnswer;
+
+    private Integer durationSeconds;
 
     private LocalDateTime answeredAt;
 }

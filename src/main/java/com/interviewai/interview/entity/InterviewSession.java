@@ -22,7 +22,22 @@ public class InterviewSession {
 
     private LocalDateTime startedAt;
 
+    private LocalDateTime completedAt;
+
     private Integer currentQuestionIndex;
 
+    private Integer totalQuestions;
+
     private Boolean completed;
+
+    private String targetRole;
+
+    private String experienceLevel;
+
+    private String interviewType;
+
+    private String difficulty;
+
+    @Column(columnDefinition = "TEXT")
+    private String jobDescription;
 }

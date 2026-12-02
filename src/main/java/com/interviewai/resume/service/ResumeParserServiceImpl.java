@@ -47,10 +47,16 @@ public class ResumeParserServiceImpl
 
     private String extractName(String text) {
 
-        String[] lines = text.split("\\r?\\n");
+        // The name is normally the first non-empty line of a resume.
+        for (String line : text.split("\\r?\\n")) {
 
-        return lines.length > 0
-                ? lines[0].trim()
-                : null;
+            String trimmed = line.trim();
+
+            if (!trimmed.isEmpty()) {
+                return trimmed.length() > 100 ? trimmed.substring(0, 100) : trimmed;
+            }
+        }
+
+        return null;
     }
 }

@@ -3,6 +3,8 @@ package com.interviewai.interview.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "interview_reports")
 @Getter
@@ -20,12 +22,15 @@ public class InterviewReport {
 
     private Double averageScore;
 
+    /** Strengths, one per line. */
     @Column(columnDefinition = "TEXT")
     private String strengths;
 
+    /** Weaknesses, one per line. */
     @Column(columnDefinition = "TEXT")
     private String weaknesses;
 
+    /** Recommendations, one per line. */
     @Column(columnDefinition = "TEXT")
     private String recommendations;
 
@@ -38,4 +43,6 @@ public class InterviewReport {
     private String communicationLevel;
 
     private String technicalLevel;
+
+    private LocalDateTime createdAt;
 }

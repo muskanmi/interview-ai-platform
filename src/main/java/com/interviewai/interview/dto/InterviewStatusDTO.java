@@ -11,6 +11,8 @@ public class InterviewStatusDTO {
 
     private Integer currentQuestion;
 
+    private Integer answeredQuestions;
+
     private Integer totalQuestions;
 
     private Integer progress;

@@ -3,9 +3,6 @@ package com.interviewai.interview.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
-
-
 @Entity
 @Table(name = "interview_questions")
 @Getter
@@ -23,6 +20,10 @@ public class InterviewQuestion {
 
     @Column(columnDefinition = "TEXT")
     private String question;
+
+    private String topic;
+
+    private String difficulty;
 
     private Integer questionOrder;
 }

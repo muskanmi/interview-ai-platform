@@ -19,4 +19,6 @@ public interface InterviewQuestionRepository
             Long sessionId,
             Integer questionOrder
     );
+
+    long countBySessionId(Long sessionId);
 }

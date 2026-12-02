@@ -9,5 +9,11 @@ public class QuestionResponseDTO {
 
     private Integer questionNumber;
 
+    private Integer totalQuestions;
+
     private String question;
+
+    private String topic;
+
+    private String difficulty;
 }
