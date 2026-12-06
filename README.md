@@ -112,6 +112,15 @@ npm install
 npm run dev
 ```
 
+### Free deployment (no credit card)
+
+1. **Database:** create a free project at [Neon](https://neon.tech) and copy the host, database, user and password.
+2. **Backend:** on [Render](https://render.com) choose *New > Blueprint*, select this repo (it reads `render.yaml`) and fill in
+   `SPRING_DATASOURCE_URL` (`jdbc:postgresql://<host>/<db>?sslmode=require`), `SPRING_DATASOURCE_USERNAME`,
+   `SPRING_DATASOURCE_PASSWORD` and `GOOGLE_API_KEY`. `JWT_SECRET` is generated for you.
+   The free instance sleeps after 15 idle minutes, so the first request after a pause takes about a minute.
+3. **Frontend:** on [Vercel](https://vercel.com) set `VITE_API_URL` to `https://<your-render-service>.onrender.com/api/v1` and redeploy.
+
 ### Configuration
 
 | Variable | Default | Purpose |
