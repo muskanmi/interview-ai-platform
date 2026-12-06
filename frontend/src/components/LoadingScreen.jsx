@@ -34,21 +34,8 @@ function LoadingScreen() {
     const [progress, setProgress] =
         useState(0);
 
-    useEffect(() => {
 
-        if (!file) {
-
-            navigate("/");
-
-            return;
-
-        }
-
-        processResume();
-
-    }, []);
-
-    const processResume = async () => {
+    async function processResume() {
 
         try {
 
@@ -114,7 +101,21 @@ function LoadingScreen() {
 
         }
 
-    };
+    }
+
+    useEffect(() => {
+
+        if (!file) {
+
+            navigate("/");
+
+            return;
+
+        }
+
+        processResume();
+
+    }, []);
 
     return (
         <Box

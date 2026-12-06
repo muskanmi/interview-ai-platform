@@ -24,11 +24,8 @@ function ResumeAnalysis() {
     const [startingInterview, setStartingInterview] =
         useState(false);
 
-    useEffect(() => {
-        fetchAnalysis();
-    }, []);
 
-    const fetchAnalysis = async () => {
+    async function fetchAnalysis() {
         try {
             const response = await interviewApi.get(
                 `/api/resumes/${resumeId}/analysis`
@@ -38,7 +35,11 @@ function ResumeAnalysis() {
         } catch (error) {
             console.error(error);
         }
-    };
+    }
+
+    useEffect(() => {
+        fetchAnalysis();
+    }, []);
 
     if (!analysis) {
         return (

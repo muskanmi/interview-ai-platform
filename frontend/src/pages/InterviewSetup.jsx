@@ -32,25 +32,6 @@ function InterviewSetup() {
     const [stream, setStream] =
         useState(null);
 
-    useEffect(() => {
-
-        initializeCamera();
-
-        return () => {
-
-            if (stream) {
-
-                stream
-                    .getTracks()
-                    .forEach(track =>
-                        track.stop()
-                    );
-
-            }
-
-        };
-
-    }, []);
 
     const initializeCamera = async () => {
 
@@ -82,6 +63,26 @@ function InterviewSetup() {
         }
 
     };
+
+    useEffect(() => {
+
+        initializeCamera();
+
+        return () => {
+
+            if (stream) {
+
+                stream
+                    .getTracks()
+                    .forEach(track =>
+                        track.stop()
+                    );
+
+            }
+
+        };
+
+    }, []);
 
     const startInterview = () => {
 

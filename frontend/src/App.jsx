@@ -8,10 +8,27 @@ import FinalReport from "./pages/FinalReport";
 import LoadingScreen from "./components/LoadingScreen.jsx";
 import InterviewSetup from "./pages/InterviewSetup.jsx";
 import InterviewHistory from "./pages/InterviewHistory.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import { AuthProvider } from "./auth/AuthContext.jsx";
+import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 
 function App() {
   return (
       <BrowserRouter>
+        <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="*" element={<ProtectedRoutes />} />
+        </Routes>
+        </AuthProvider>
+      </BrowserRouter>
+  );
+}
+
+function ProtectedRoutes() {
+  return (
+      <ProtectedRoute>
         <Routes>
           <Route
               path="/"
@@ -53,7 +70,7 @@ function App() {
                 element={<InterviewHistory />}
             />
         </Routes>
-      </BrowserRouter>
+      </ProtectedRoute>
   );
 }
 

@@ -26,8 +26,6 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import ReplayIcon from "@mui/icons-material/Replay";
 
 import { useNavigate } from "react-router-dom";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 
 function Dashboard() {
 
@@ -38,13 +36,8 @@ function Dashboard() {
     const [dashboard, setDashboard] =
         useState(null);
 
-    useEffect(() => {
 
-        loadDashboard();
-
-    }, []);
-
-    const loadDashboard = async () => {
+    async function loadDashboard() {
 
         try {
 
@@ -71,7 +64,13 @@ function Dashboard() {
 
         }
 
-    };
+    }
+
+    useEffect(() => {
+
+        loadDashboard();
+
+    }, []);
 
     if (!dashboard) {
 
@@ -96,24 +95,6 @@ function Dashboard() {
             dashboard.totalQuestions
         ) * 100
             : 0;
-
-    const performanceLabel =
-        dashboard.averageScore >= 8
-            ? "Excellent"
-            : dashboard.averageScore >= 6
-                ? "Good"
-                : dashboard.averageScore >= 4
-                    ? "Average"
-                    : "Needs Improvement";
-
-    const performanceColor =
-        dashboard.averageScore >= 8
-            ? "#10b981"
-            : dashboard.averageScore >= 6
-                ? "#3b82f6"
-                : dashboard.averageScore >= 4
-                    ? "#f59e0b"
-                    : "#ef4444";
 
     return (
         <Box

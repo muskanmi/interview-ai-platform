@@ -1,5 +1,4 @@
 export default function UploadCard({
-                                       file,
                                        setFile,
                                        uploadResume
                                    }) {

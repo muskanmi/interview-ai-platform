@@ -34,7 +34,7 @@ class AuthFlowIntegrationTest {
                 "name", "Test User", "email", email, "password", "password123"));
 
         String json = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
 
         JsonNode node = mapper.readTree(json);

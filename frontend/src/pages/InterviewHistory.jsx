@@ -22,13 +22,8 @@ function InterviewHistory() {
     const [loading, setLoading] =
         useState(true);
 
-    useEffect(() => {
 
-        loadHistory();
-
-    }, []);
-
-    const loadHistory = async () => {
+    async function loadHistory() {
 
         try {
 
@@ -49,7 +44,13 @@ function InterviewHistory() {
 
         }
 
-    };
+    }
+
+    useEffect(() => {
+
+        loadHistory();
+
+    }, []);
 
     if (loading) {
 

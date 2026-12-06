@@ -7,7 +7,6 @@ import {
     Paper,
     CircularProgress,
     Grid,
-    Chip,
     Divider
 } from "@mui/material";
 
@@ -24,11 +23,6 @@ function FinalReport() {
     const [report, setReport] =
         useState(null);
 
-    useEffect(() => {
-
-        loadReport();
-
-    }, []);
 
     const generatePdf = async () => {
 
@@ -121,7 +115,7 @@ function FinalReport() {
         );
     };
 
-    const loadReport = async () => {
+    async function loadReport() {
 
         try {
 
@@ -138,7 +132,13 @@ function FinalReport() {
 
         }
 
-    };
+    }
+
+    useEffect(() => {
+
+        loadReport();
+
+    }, []);
 
     const searchParams =
         new URLSearchParams(location.search);

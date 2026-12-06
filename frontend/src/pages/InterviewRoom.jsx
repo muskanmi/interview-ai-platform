@@ -1,822 +1,353 @@
-import { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import Webcam from "react-webcam";
-import VideocamIcon from "@mui/icons-material/Videocam";
-import MicIcon from "@mui/icons-material/Mic";
-import SpeechRecognition,
-{
-    useSpeechRecognition
-}
-    from "react-speech-recognition";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import SpeechRecognition, { useSpeechRecognition } from "react-speech-recognition";
 import {
-    Grid,Card,
+    Alert,
     Box,
-    Paper,
-    Typography,
     Button,
-    TextField,
+    Chip,
     CircularProgress,
     LinearProgress,
+    Paper,
     Stack,
-    Alert,
-    Chip,
+    TextField,
+    Typography,
 } from "@mui/material";
+import MicIcon from "@mui/icons-material/Mic";
+import StopIcon from "@mui/icons-material/Stop";
 
-import interviewApi from "../api/interviewApi";
+import interviewApi, { errorMessage } from "../api/interviewApi";
+import EvaluationCard from "../components/EvaluationCard";
 
-function InterviewRoom() {
+const formatTime = (seconds) =>
+    `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
+export default function InterviewRoom() {
     const { sessionId } = useParams();
-
     const navigate = useNavigate();
 
-    const hasFetched = useRef(false);
-
     const [question, setQuestion] = useState(null);
-
     const [answer, setAnswer] = useState("");
-
-    const [status, setStatus] = useState(null);
-
-    const [feedback, setFeedback] = useState(null);
-
-    const [loading, setLoading] = useState(true);
-
-    const [submitting, setSubmitting] = useState(false);
-
-    const [followupQuestion, setFollowupQuestion] = useState(null);
-
-    const [followupId, setFollowupId] = useState(null);
-
+    const [evaluation, setEvaluation] = useState(null);
+    const [followup, setFollowup] = useState(null); // { followupId, question }
     const [followupAnswer, setFollowupAnswer] = useState("");
+    const [followupEvaluation, setFollowupEvaluation] = useState(null);
+    const [finished, setFinished] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const [elapsed, setElapsed] = useState(0);
 
-    const [followupFeedback, setFollowupFeedback] = useState(null);
+    const startedAt = useRef(0);
 
-    const [showFollowup, setShowFollowup] = useState(false);
-
-    const webcamRef = useRef(null);
-    const lastSpokenQuestion = useRef("");
-    const [recording, setRecording] = useState(false);
-
-    const {
-        transcript,
-        listening,
-        resetTranscript,
-    } =
+    const { transcript, listening, resetTranscript, browserSupportsSpeechRecognition } =
         useSpeechRecognition();
-    const {
-        browserSupportsSpeechRecognition
-    } = useSpeechRecognition();
 
-    if (!browserSupportsSpeechRecognition) {
+    const fetchQuestion = useCallback(
+        () =>
+            interviewApi
+                .get(`/api/interviews/${sessionId}/question`)
+                .then((response) => ({ question: response.data }))
+                .catch((err) =>
+                    err.response?.status === 409
+                        ? { finished: true }
+                        : { error: errorMessage(err, "Could not load the question.") }
+                ),
+        [sessionId]
+    );
 
-        return (
-            <Typography>
-                Browser does not support speech recognition.
-            </Typography>
-        );
-
-    }
-
-    const startListening = () => {
-
-        SpeechRecognition.startListening({
-
-            continuous: true,
-
-            language: "en-US",
-
-        });
-
-    };
-
-    const stopListening = () => {
-        SpeechRecognition.stopListening();
-        setRecording(false);
-    };
-
-    useEffect(() => {
-
-        setAnswer(
-            transcript
-        );
-
-    }, [transcript]);
-
-    useEffect(() => {
-
-        if (hasFetched.current) {
-            return;
+    const applyQuestion = useCallback((result) => {
+        if (result.question) {
+            startedAt.current = Date.now();
+            setQuestion(result.question);
+            setError("");
+        } else if (result.finished) {
+            setFinished(true);
+        } else {
+            setError(result.error);
         }
 
-        hasFetched.current = true;
-
-        initializeInterview();
-
+        setLoading(false);
     }, []);
 
-    const initializeInterview = async () => {
+    useEffect(() => {
+        let active = true;
 
-        try {
-
-            const [questionResponse, statusResponse] =
-                await Promise.all([
-                    interviewApi.get(
-                        `/api/interviews/${sessionId}/question`
-                    ),
-                    interviewApi.get(
-                        `/api/interviews/${sessionId}/status`
-                    ),
-                ]);
-
-            setQuestion(questionResponse.data);
-
-            setStatus(statusResponse.data);
-
-        } catch (error) {
-
-            console.error(error);
-
-        } finally {
-
-            setLoading(false);
-
-        }
-
-    };
-
-    const loadNextQuestion = async () => {
-
-        try {
-
-            const response =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/question`
-                );
-
-            setQuestion(response.data);
-
-        } catch (error) {
-
-            console.error(error);
-
-        }
-
-    };
-
-    const submitAnswer = async () => {
-
-        if (!answer.trim()) return;
-
-        try {
-
-            setSubmitting(true);
-
-            const answerResponse =
-                await interviewApi.post(
-                    `/api/interviews/${sessionId}/answer`,
-                    {
-                        answer,
-                    }
-                );
-
-            setFeedback(answerResponse.data);
-
-            const statusResponse =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/status`
-                );
-
-            const latestStatus =
-                statusResponse.data;
-
-            setStatus(latestStatus);
-
-            if (latestStatus.completed) {
-
-                await interviewApi.post(
-                    `/api/interviews/${sessionId}/complete`
-                );
-
-                navigate(
-                    `/dashboard/${sessionId}`
-                );
-
-                return;
+        fetchQuestion().then((result) => {
+            if (active) {
+                applyQuestion(result);
             }
+        });
 
-            const followupResponse =
-                await interviewApi.post(
-                    `/api/interviews/${sessionId}/followup`,
-                    {
-                        answer,
-                    }
-                );
+        return () => {
+            active = false;
+        };
+    }, [fetchQuestion, applyQuestion]);
 
-            setFollowupQuestion(
-                followupResponse.data.question
-            );
-
-            setFollowupId(
-                followupResponse.data.followupId
-            );
-
-            setShowFollowup(true);
-
-        } catch (error) {
-
-            console.error(error);
-
-        } finally {
-
-            setSubmitting(false);
-
+    // Question timer: counts while the user is answering.
+    useEffect(() => {
+        if (!question || evaluation) {
+            return undefined;
         }
 
+        const timer = setInterval(
+            () => setElapsed(Math.round((Date.now() - startedAt.current) / 1000)),
+            1000
+        );
+
+        return () => clearInterval(timer);
+    }, [question, evaluation]);
+
+    // While dictating, the box shows the live transcript; stopping keeps it as the answer.
+    const currentAnswer = listening ? transcript : answer;
+
+    const toggleMic = () => {
+        if (listening) {
+            SpeechRecognition.stopListening();
+            setAnswer(transcript);
+        } else {
+            resetTranscript();
+            SpeechRecognition.startListening({ continuous: true });
+        }
     };
 
-    const speakQuestion = (text) => {
-
+    const submit = async () => {
+        setBusy(true);
+        setError("");
         SpeechRecognition.stopListening();
 
-        setRecording(false);
+        try {
+            const response = await interviewApi.post(`/api/interviews/${sessionId}/answer`, {
+                answer: currentAnswer,
+                durationSeconds: Math.round((Date.now() - startedAt.current) / 1000),
+            });
 
-        window.speechSynthesis.cancel();
-
-        const speech =
-            new SpeechSynthesisUtterance(text);
-
-        speech.rate = 1;
-        speech.pitch = 1;
-
-        window.speechSynthesis.speak(speech);
+            setEvaluation(response.data);
+        } catch (err) {
+            setError(errorMessage(err, "Could not evaluate your answer."));
+        } finally {
+            setBusy(false);
+        }
     };
 
-    useEffect(() => {
-
-        if (!question?.question) return;
-
-        if (
-            lastSpokenQuestion.current ===
-            question.question
-        ) {
-            return;
-        }
-
-        lastSpokenQuestion.current =
-            question.question;
-
-        speakQuestion(
-            question.question
-        );
-
-    }, [question]);
-
-    if (loading) {
-
-        return (
-            <Box
-                sx={{
-                    minHeight: "100vh",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                    background:
-                        "linear-gradient(135deg,#0f172a,#312e81)",
-                }}
-            >
-                <CircularProgress
-                    size={70}
-                />
-            </Box>
-        );
-
-    }
-
-    const submitFollowupAnswer = async () => {
-
-        if (!followupAnswer.trim()) return;
+    const askFollowup = async () => {
+        setBusy(true);
+        setError("");
 
         try {
+            const response = await interviewApi.post(`/api/interviews/${sessionId}/followup`);
 
-            setSubmitting(true);
-
-            const response =
-                await interviewApi.post(
-                    `/api/interviews/followup/${followupId}/answer`,
-                    {
-                        answer: followupAnswer,
-                    }
-                );
-
-            setFollowupFeedback(
-                response.data
-            );
-
-            const statusResponse =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/status`
-                );
-
-            const latestStatus =
-                statusResponse.data;
-
-            setStatus(latestStatus);
-
-            if (
-                latestStatus.completed
-            ) {
-
-                await interviewApi.post(
-                    `/api/interviews/${sessionId}/complete`
-                );
-
-                navigate(
-                    `/dashboard/${sessionId}`
-                );
-
-                return;
-            }
-
-            const nextQuestionResponse =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/question`
-                );
-
-            setQuestion(
-                nextQuestionResponse.data
-            );
-
-            setAnswer("");
-
-            setFollowupAnswer("");
-
-            setFollowupQuestion(null);
-
-            setFollowupFeedback(null);
-
-            setShowFollowup(false);
-
-            setFeedback(null);
-
-        } catch (error) {
-
-            console.error(error);
-
+            setFollowup(response.data);
+        } catch (err) {
+            setError(errorMessage(err, "Could not generate a follow-up question."));
         } finally {
-
-            setSubmitting(false);
-
+            setBusy(false);
         }
-
     };
 
+    const submitFollowup = async () => {
+        setBusy(true);
+        setError("");
+
+        try {
+            const response = await interviewApi.post(
+                `/api/interviews/followup/${followup.followupId}/answer`,
+                { answer: followupAnswer }
+            );
+
+            setFollowupEvaluation(response.data);
+        } catch (err) {
+            setError(errorMessage(err, "Could not evaluate your follow-up answer."));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const next = async () => {
+        setAnswer("");
+        setEvaluation(null);
+        setFollowup(null);
+        setFollowupAnswer("");
+        setFollowupEvaluation(null);
+        setElapsed(0);
+        resetTranscript();
+        startedAt.current = Date.now();
+        setLoading(true);
+        applyQuestion(await fetchQuestion());
+    };
+
+    const finish = async () => {
+        setBusy(true);
+        setError("");
+
+        try {
+            await interviewApi.post(`/api/interviews/${sessionId}/complete`);
+            navigate(`/dashboard/${sessionId}`, { replace: true });
+        } catch (err) {
+            setError(errorMessage(err, "Could not finish the interview."));
+            setBusy(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    const lastQuestion = evaluation && !evaluation.nextQuestionAvailable;
+    const progress = question ? ((question.questionNumber - (evaluation ? 0 : 1)) / question.totalQuestions) * 100 : 100;
+
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background:
-                    "linear-gradient(135deg,#0f172a,#312e81)",
-                px: 3,
-                py: 4,
-            }}
-        >
-            <Paper
-                elevation={12}
-                sx={{
-                    width: "100%",
-                    maxWidth: "1600px",
-                    mx: "auto",
-                    p: 5,
-                    borderRadius: 5,
-                }}
-            >
-                <Typography
-                    variant="h3"
-                    fontWeight={800}
-                    textAlign="center"
-                    gutterBottom
-                >
-                    AI Mock Interview
-                </Typography>
-
-                {status && (
-                    <Box mb={5}>
-                        <Stack
-                            direction="row"
-                            justifyContent="space-between"
-                            alignItems="center"
-                            mb={1}
-                        >
-                            <Typography
-                                variant="h6"
-                                fontWeight={700}
-                            >
-                                Question {status.currentQuestion} of{" "}
-                                {status.totalQuestions}
-                            </Typography>
-
-                            <Chip
-                                label={`${status.progress}% Complete`}
-                                color="primary"
-                                sx={{
-                                    fontWeight: 700,
-                                    fontSize: "0.9rem",
-                                }}
-                            />
-                        </Stack>
-
-                        <LinearProgress
-                            variant="determinate"
-                            value={status.progress}
-                            sx={{
-                                height: 12,
-                                borderRadius: 20,
-
-                                "& .MuiLinearProgress-bar": {
-                                    borderRadius: 20,
-                                },
-                            }}
-                        />
-                    </Box>
-                )}
-
-                {/* VIDEO SECTION */}
-
-                <Box
-                    sx={{
-                        display: "grid",
-                        gridTemplateColumns: {
-                            xs: "1fr",
-                            md: "1fr 1fr",
-                        },
-                        gap: 3,
-                        mb: 4,
-                        pt: 2
-                    }}
-                >
-                    {/* AI INTERVIEWER */}
-
-                    <Paper
-                        elevation={10}
-                        sx={{
-                            borderRadius: 5,
-                            overflow: "hidden",
-                            background:
-                                "linear-gradient(135deg,#4f46e5,#7c3aed)",
-                            color: "white",
-                            minHeight: 350,
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            position: "relative",
-                        }}
-                    >
-                        <Box
-                            sx={{
-                                width: 140,
-                                height: 140,
-                                borderRadius: "50%",
-                                bgcolor: "rgba(255,255,255,0.15)",
-                                display: "flex",
-                                justifyContent: "center",
-                                alignItems: "center",
-                                fontSize: "5rem",
-                                animation:
-                                    "pulse 2s infinite",
-                            }}
-                        >
-                            🤖
-                        </Box>
-
-                        <Typography
-                            variant="h4"
-                            fontWeight={700}
-                            mt={3}
-                        >
-                            AI Interviewer
-                        </Typography>
-
-                        <Chip
-                            label="Speaking..."
-                            color="success"
-                            sx={{
-                                mt: 2,
-                                fontWeight: 700,
-                            }}
-                        />
-
-                        <Typography
-                            sx={{
-                                mt: 2,
-                                opacity: 0.9,
-                            }}
-                        >
-                            Asking technical questions
-                        </Typography>
-                    </Paper>
-
-                    {/* USER CAMERA */}
-
-                    <Paper
-                        elevation={10}
-                        sx={{
-                            borderRadius: 5,
-                            overflow: "hidden",
-                            position: "relative",
-                            minHeight: 350,
-                        }}
-                    >
-                        <Webcam
-                            ref={webcamRef}
-                            mirrored
-                            style={{
-                                width: "100%",
-                                height: "100%",
-                                objectFit: "cover",
-                            }}
-                        />
-
-                        <Chip
-                            icon={<VideocamIcon />}
-                            label="LIVE"
-                            color="success"
-                            sx={{
-                                position: "absolute",
-                                top: 15,
-                                left: 15,
-                                fontWeight: 700,
-                            }}
-                        />
-
-                        <Chip
-                            icon={<MicIcon />}
-                            label={
-                                recording
-                                    ? "Recording"
-                                    : "Mic Off"
-                            }
-                            color={
-                                recording
-                                    ? "error"
-                                    : "default"
-                            }
-                            sx={{
-                                position: "absolute",
-                                top: 15,
-                                right: 15,
-                                fontWeight: 700,
-                            }}
-                        />
-                    </Paper>
-                </Box>
-
-                {/* QUESTION */}
-
-                <Paper
-                    elevation={8}
-                    sx={{
-                        p: 4,
-                        mb: 3,
-                        borderRadius: 5,
-                        background:
-                            "linear-gradient(180deg,#ffffff,#f8fafc)",
-                        borderLeft:
-                            "6px solid #6366f1",
-                    }}
-                >
-                    <Typography
-                        variant="h5"
-                        fontWeight={700}
-                        gutterBottom
-                    >
-                        AI Question
+        <Box sx={{ minHeight: "100vh", background: "linear-gradient(135deg,#0f172a,#312e81)", p: { xs: 2, md: 5 } }}>
+            <Box sx={{ maxWidth: 900, mx: "auto" }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2, color: "white" }}>
+                    <Typography variant="h5" fontWeight={800}>
+                        {finished ? "Interview complete" : `Question ${question?.questionNumber} of ${question?.totalQuestions}`}
                     </Typography>
 
-                    <Typography
-                        variant="body1"
-                        sx={{
-                            fontSize: "1.1rem",
-                            lineHeight: 1.9,
-                        }}
-                    >
-                        {question?.question || question}
-                    </Typography>
-                </Paper>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                        {!finished && <Chip label={formatTime(elapsed)} sx={{ bgcolor: "white" }} />}
+                        <Button color="inherit" variant="outlined" onClick={finish} disabled={busy}>
+                            End interview
+                        </Button>
+                    </Stack>
+                </Stack>
 
-                {/* ANSWER */}
+                <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, progress))} sx={{ mb: 3, height: 8, borderRadius: 4 }} />
 
-                <TextField
-                    fullWidth
-                    multiline
-                    rows={8}
-                    value={answer}
-                    onChange={(e) =>
-                        setAnswer(e.target.value)
-                    }
-                    placeholder="Speak or type your answer..."
-                    sx={{
-                        mb: 2,
-                    }}
-                />
-
-                <Button
-                    startIcon={<MicIcon />}
-                    variant={
-                        recording
-                            ? "contained"
-                            : "outlined"
-                    }
-                    color="error"
-                    onClick={() => {
-                        if (recording) {
-                            stopListening();
-                        } else {
-                            resetTranscript();
-                            startListening();
-                            setRecording(true);
-                        }
-                    }}
-                    sx={{
-                        mb: 3,
-                    }}
-                >
-                    {recording
-                        ? "Stop Recording"
-                        : "Start Speaking"}
-                </Button>
-
-                <Button
-                    fullWidth
-                    variant="contained"
-                    size="large"
-                    onClick={submitAnswer}
-                    disabled={submitting}
-                    sx={{
-                        py: 2,
-                        fontWeight: 700,
-                        fontSize: "1rem",
-                        borderRadius: 3,
-                    }}
-                >
-                    {submitting
-                        ? "Evaluating..."
-                        : "Submit Answer"}
-                </Button>
-
-                {submitting && (
-                    <LinearProgress
-                        sx={{
-                            mt: 2,
-                        }}
-                    />
+                {error && (
+                    <Alert severity="error" sx={{ mb: 2 }}>
+                        {error}
+                    </Alert>
                 )}
 
-                {/* FEEDBACK */}
-
-                {feedback && (
-                    <Paper
-                        elevation={3}
-                        sx={{
-                            mt: 5,
-                            p: 4,
-                            borderRadius: 4,
-                            background: "#f8fafc",
-                        }}
-                    >
-                        <Typography
-                            variant="h5"
-                            fontWeight={700}
-                            gutterBottom
-                        >
-                            AI Feedback
+                {finished && (
+                    <Paper sx={{ p: 4, borderRadius: 4, textAlign: "center" }}>
+                        <Typography variant="h6" gutterBottom>
+                            You have answered every question.
                         </Typography>
-
-                        <Chip
-                            label={`Score : ${feedback.score}/10`}
-                            color={
-                                feedback.score >= 7
-                                    ? "success"
-                                    : feedback.score >= 4
-                                        ? "warning"
-                                        : "error"
-                            }
-                            sx={{
-                                mb: 3,
-                                fontWeight: 700,
-                            }}
-                        />
-
-                        <Alert severity="info">
-                            {feedback.feedback}
-                        </Alert>
-                    </Paper>
-                )}
-
-                {/* FOLLOWUP */}
-
-                {showFollowup && (
-                    <Paper
-                        elevation={4}
-                        sx={{
-                            mt: 5,
-                            p: 4,
-                            borderRadius: 4,
-                            border: "2px solid #7c3aed",
-                            background: "#faf5ff",
-                        }}
-                    >
-                        <Typography
-                            variant="h5"
-                            fontWeight={700}
-                            gutterBottom
-                        >
-                            Follow-up Question
-                        </Typography>
-
-                        <Typography
-                            sx={{
-                                mb: 3,
-                                lineHeight: 1.8,
-                            }}
-                        >
-                            {followupQuestion}
-                        </Typography>
-
-                        <TextField
-                            fullWidth
-                            multiline
-                            rows={6}
-                            value={followupAnswer}
-                            onChange={(e) =>
-                                setFollowupAnswer(
-                                    e.target.value
-                                )
-                            }
-                            placeholder="Answer the follow-up question..."
-                        />
-
-                        <Button
-                            fullWidth
-                            variant="contained"
-                            color="secondary"
-                            sx={{
-                                mt: 3,
-                                py: 2,
-                            }}
-                            onClick={
-                                submitFollowupAnswer
-                            }
-                        >
-                            Submit Follow-up
+                        <Button variant="contained" size="large" onClick={finish} disabled={busy}>
+                            See my results
                         </Button>
                     </Paper>
                 )}
 
-                {/* FOLLOWUP FEEDBACK */}
+                {!finished && question && (
+                    <Stack spacing={3}>
+                        <Paper sx={{ p: 4, borderRadius: 4 }}>
+                            <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+                                {question.topic && <Chip size="small" label={question.topic} />}
+                                {question.difficulty && <Chip size="small" variant="outlined" label={question.difficulty} />}
+                            </Stack>
 
-                {followupFeedback && (
-                    <Paper
-                        elevation={3}
-                        sx={{
-                            mt: 4,
-                            p: 4,
-                            borderRadius: 4,
-                        }}
-                    >
-                        <Typography
-                            variant="h5"
-                            fontWeight={700}
-                            gutterBottom
-                        >
-                            Follow-up Feedback
-                        </Typography>
+                            <Typography variant="h5" fontWeight={700}>
+                                {question.question}
+                            </Typography>
+                        </Paper>
 
-                        <Chip
-                            label={`Score : ${followupFeedback.score}/10`}
-                            color={
-                                followupFeedback.score >= 7
-                                    ? "success"
-                                    : followupFeedback.score >= 4
-                                        ? "warning"
-                                        : "error"
-                            }
-                            sx={{
-                                mb: 2,
-                            }}
-                        />
+                        {!evaluation && (
+                            <Paper sx={{ p: 3, borderRadius: 4 }}>
+                                <TextField
+                                    fullWidth
+                                    multiline
+                                    minRows={6}
+                                    label="Your answer"
+                                    value={currentAnswer}
+                                    onChange={(event) => setAnswer(event.target.value)}
+                                    disabled={listening}
+                                    helperText={`${currentAnswer.length}/5000`}
+                                    slotProps={{ htmlInput: { maxLength: 5000 } }}
+                                />
 
-                        <Alert severity="success">
-                            {
-                                followupFeedback.feedback
-                            }
-                        </Alert>
-                    </Paper>
+                                <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
+                                    <Button variant="contained" size="large" onClick={submit} disabled={busy || currentAnswer.trim().length < 5}>
+                                        {busy ? "Evaluating..." : "Submit answer"}
+                                    </Button>
+
+                                    {browserSupportsSpeechRecognition && (
+                                        <Button
+                                            variant="outlined"
+                                            color={listening ? "error" : "primary"}
+                                            startIcon={listening ? <StopIcon /> : <MicIcon />}
+                                            onClick={toggleMic}
+                                        >
+                                            {listening ? "Stop dictation" : "Dictate"}
+                                        </Button>
+                                    )}
+                                </Stack>
+                            </Paper>
+                        )}
+
+                        {evaluation && <EvaluationCard evaluation={evaluation} />}
+
+                        {evaluation && !followup && (
+                            <Stack direction="row" spacing={2}>
+                                <Button variant="outlined" sx={{ bgcolor: "white" }} onClick={askFollowup} disabled={busy}>
+                                    {busy ? "Thinking..." : "Ask me a follow-up"}
+                                </Button>
+
+                                {lastQuestion ? (
+                                    <Button variant="contained" onClick={finish} disabled={busy}>
+                                        Finish and view results
+                                    </Button>
+                                ) : (
+                                    <Button variant="contained" onClick={next} disabled={busy}>
+                                        Next question
+                                    </Button>
+                                )}
+                            </Stack>
+                        )}
+
+                        {followup && (
+                            <Paper sx={{ p: 3, borderRadius: 4 }}>
+                                <Typography variant="overline">Follow-up</Typography>
+                                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                                    {followup.question}
+                                </Typography>
+
+                                {!followupEvaluation ? (
+                                    <>
+                                        <TextField
+                                            fullWidth
+                                            multiline
+                                            minRows={4}
+                                            label="Your follow-up answer"
+                                            value={followupAnswer}
+                                            onChange={(event) => setFollowupAnswer(event.target.value)}
+                                        />
+                                        <Button
+                                            sx={{ mt: 2 }}
+                                            variant="contained"
+                                            onClick={submitFollowup}
+                                            disabled={busy || followupAnswer.trim().length < 5}
+                                        >
+                                            {busy ? "Evaluating..." : "Submit follow-up"}
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <EvaluationCard evaluation={followupEvaluation} />
+                                        <Stack direction="row" sx={{ mt: 2 }}>
+                                            {lastQuestion ? (
+                                                <Button variant="contained" onClick={finish} disabled={busy}>
+                                                    Finish and view results
+                                                </Button>
+                                            ) : (
+                                                <Button variant="contained" onClick={next} disabled={busy}>
+                                                    Next question
+                                                </Button>
+                                            )}
+                                        </Stack>
+                                    </>
+                                )}
+                            </Paper>
+                        )}
+                    </Stack>
                 )}
-            </Paper>
+            </Box>
         </Box>
     );
 }
-
-export default InterviewRoom;
