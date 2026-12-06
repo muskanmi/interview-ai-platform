@@ -1,408 +1,111 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-
-import {
-    Box,
-    Typography,
-    Paper,
-    CircularProgress,
-    Grid,
-    Divider
-} from "@mui/material";
-
-import interviewApi from "../api/interviewApi";
-import jsPDF from "jspdf";
+import { useRef, useState } from "react";
+import { Link as RouterLink, useParams } from "react-router-dom";
+import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import html2canvas from "html2canvas";
-import { useLocation } from "react-router-dom";
+import { jsPDF } from "jspdf";
 
-function FinalReport() {
+import useFetch from "../hooks/useFetch";
+import { BulletList, Card, Loadable, PageShell, ScoreRing, SkillBars } from "../components/ui";
 
+const RECOMMENDATION_COLORS = { "strong hire": "success", hire: "success", "no hire": "error", "strong no hire": "error" };
+
+/** AI written final report for a finished interview, downloadable as a PDF. */
+export default function FinalReport() {
     const { sessionId } = useParams();
-    const location = useLocation();
+    const { data: r, loading, error, reload } = useFetch(`/api/interviews/${sessionId}/final-report`);
+    const reportRef = useRef(null);
+    const [exporting, setExporting] = useState(false);
 
-    const [report, setReport] =
-        useState(null);
-
-
-    const generatePdf = async () => {
-
-        const element =
-            document.getElementById(
-                "report-content"
-            );
-
-        if (!element) return;
-
-        const canvas =
-            await html2canvas(
-                element,
-                {
-                    scale: 3,
-                    useCORS: true,
-                    logging: false,
-                    scrollY: -window.scrollY,
-                    windowWidth: element.scrollWidth,
-                    windowHeight: element.scrollHeight
-                }
-            );
-
-        const imgData =
-            canvas.toDataURL(
-                "image/png"
-            );
-
-        const pdf =
-            new jsPDF(
-                "p",
-                "mm",
-                "a4"
-            );
-
-        const pdfWidth =
-            pdf.internal.pageSize.getWidth();
-
-        const pdfHeight =
-            pdf.internal.pageSize.getHeight();
-
-        const imgWidth =
-            pdfWidth;
-
-        const imgHeight =
-            (canvas.height * imgWidth)
-            / canvas.width;
-
-        let heightLeft =
-            imgHeight;
-
-        let position = 0;
-
-        pdf.addImage(
-            imgData,
-            "PNG",
-            0,
-            position,
-            imgWidth,
-            imgHeight
-        );
-
-        heightLeft -= pdfHeight;
-
-        while (
-            heightLeft > 0
-            ) {
-
-            position =
-                heightLeft -
-                imgHeight;
-
-            pdf.addPage();
-
-            pdf.addImage(
-                imgData,
-                "PNG",
-                0,
-                position,
-                imgWidth,
-                imgHeight
-            );
-
-            heightLeft -=
-                pdfHeight;
-        }
-
-        pdf.save(
-            "Interview_Report.pdf"
-        );
-    };
-
-    async function loadReport() {
+    const downloadPdf = async () => {
+        setExporting(true);
 
         try {
+            const canvas = await html2canvas(reportRef.current, { scale: 2, backgroundColor: "#ffffff" });
+            const pdf = new jsPDF("p", "mm", "a4");
+            const width = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const height = (canvas.height * width) / canvas.width;
+            const image = canvas.toDataURL("image/png");
 
-            const response =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/final-report`
-                );
+            // Slice a tall report across as many pages as it needs.
+            let offset = 0;
+            pdf.addImage(image, "PNG", 0, offset, width, height);
+            while (height + offset > pageHeight) {
+                offset -= pageHeight;
+                pdf.addPage();
+                pdf.addImage(image, "PNG", 0, offset, width, height);
+            }
 
-            setReport(response.data);
-
-        } catch (error) {
-
-            console.error(error);
-
+            pdf.save(`interview-report-${sessionId}.pdf`);
+        } finally {
+            setExporting(false);
         }
+    };
 
-    }
-
-    useEffect(() => {
-
-        loadReport();
-
-    }, []);
-
-    const searchParams =
-        new URLSearchParams(location.search);
-
-    const shouldDownload =
-        searchParams.get("download");
-
-    useEffect(() => {
-
-        if (
-            report &&
-            shouldDownload === "true"
-        ) {
-
-            setTimeout(() => {
-                requestAnimationFrame(() => {
-                    generatePdf();
-                });
-            }, 1500);
-
-        }
-
-    }, [report]);
-
-    if (!report) {
-
-        return (
-            <Box
-                sx={{
-                    minHeight: "100vh",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center"
-                }}
-            >
-                <CircularProgress />
-            </Box>
-        );
-    }
+    const recommendationColor = RECOMMENDATION_COLORS[(r?.hiringRecommendation || "").toLowerCase()] || "default";
 
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background:
-                    "linear-gradient(135deg,#0f172a,#312e81)",
-                p: 5
-            }}
-        >
-            <Paper
-                id="report-content"
-                elevation={12}
-                sx={{
-                    maxWidth: 1200,
-                    mx: "auto",
-                    p: 5,
-                    borderRadius: 5
-                }}
-            >
-                <Typography
-                    variant="h3"
-                    fontWeight={700}
-                    gutterBottom
-                >
-                    Interview Report
-                </Typography>
+        <PageShell maxWidth="md">
+            <Loadable loading={loading} error={error} onRetry={reload}>
+                {r && (
+                    <Stack spacing={2}>
+                        <Alert severity="info">
+                            This report is generated by AI from your answers. Treat it as practice feedback, not a verdict.
+                        </Alert>
 
-                <Typography
-                    color="text.secondary"
-                    mb={4}
-                >
-                    AI Generated Performance Analysis
-                </Typography>
+                        <Box ref={reportRef} sx={{ bgcolor: "white", borderRadius: 4, p: 4 }}>
+                            <Stack direction={{ xs: "column", sm: "row" }} spacing={4} alignItems="center" sx={{ mb: 3 }}>
+                                <ScoreRing value={r.averageScore} label={r.performanceLevel} />
+                                <Stack spacing={1}>
+                                    <Typography variant="h4" fontWeight={800}>
+                                        Interview report
+                                    </Typography>
+                                    <Typography color="text.secondary">{r.targetRole || "General interview"}</Typography>
+                                    <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                                        {r.hiringRecommendation && <Chip color={recommendationColor} label={r.hiringRecommendation} />}
+                                        {r.technicalLevel && <Chip variant="outlined" label={`Technical: ${r.technicalLevel}`} />}
+                                        {r.communicationLevel && <Chip variant="outlined" label={`Communication: ${r.communicationLevel}`} />}
+                                    </Stack>
+                                </Stack>
+                            </Stack>
 
-                <Divider sx={{ mb: 4 }} />
+                            <Typography sx={{ mb: 3 }}>{r.overallSummary}</Typography>
 
-                <Grid
-                    container
-                    spacing={3}
-                    mb={4}
-                >
+                            <Stack spacing={3}>
+                                <Section title="Score by topic">
+                                    <SkillBars skills={r.skillBreakdown} />
+                                </Section>
+                                <Section title="Strengths">
+                                    <BulletList items={r.strengths} />
+                                </Section>
+                                <Section title="Areas to improve">
+                                    <BulletList items={r.weaknesses} />
+                                </Section>
+                                <Section title="Recommendations">
+                                    <BulletList items={r.recommendations} />
+                                </Section>
+                            </Stack>
+                        </Box>
 
-                    <Grid item xs={12} md={4}>
-                        <Paper
-                            elevation={3}
-                            sx={{
-                                p: 3,
-                                textAlign: "center"
-                            }}
-                        >
-                            <Typography
-                                variant="h6"
-                            >
-                                Overall Score
-                            </Typography>
-
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    width: 70,
-                                    height: 70,
-                                    borderRadius: "50%",
-                                    bgcolor: "#1976d2",
-                                    color: "white",
-                                    display: "flex",
-                                    justifyContent: "center",
-                                    alignItems: "center",
-                                    mx: "auto"
-                                }}
-                            >
-                                <Typography
-                                    variant="h5"
-                                    fontWeight={700}
-                                    color="white"
-                                >
-                                    {report.averageScore ?? "N/A"}
-                                </Typography>
-                            </Box>
-                        </Paper>
-                    </Grid>
-
-                    <Grid item xs={12} md={4}>
-                        <Paper
-                            elevation={3}
-                            sx={{
-                                p: 3,
-                                textAlign: "center"
-                            }}
-                        >
-                            <Typography
-                                variant="h6"
-                            >
-                                Performance
-                            </Typography>
-
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    bgcolor:
-                                        report.averageScore >= 8
-                                            ? "#2e7d32"
-                                            : report.averageScore >= 6
-                                                ? "#ed6c02"
-                                                : "#d32f2f",
-                                    color: "white",
-                                    px: 3,
-                                    py: 1,
-                                    borderRadius: 10,
-                                    display: "inline-block",
-                                    fontWeight: 700
-                                }}
-                            >
-                                {report.averageScore >= 8
-                                    ? "Excellent"
-                                    : report.averageScore >= 6
-                                        ? "Good"
-                                        : "Needs Improvement"}
-                            </Box>
-                        </Paper>
-                    </Grid>
-
-                    <Grid item xs={12} md={4}>
-                        <Paper
-                            elevation={3}
-                            sx={{
-                                p: 3,
-                                textAlign: "center"
-                            }}
-                        >
-                            <Typography
-                                variant="h6"
-                            >
-                                Status
-                            </Typography>
-
-                            <Box
-                                sx={{
-                                    mt: 2,
-                                    bgcolor: "#2e7d32",
-                                    color: "white",
-                                    px: 3,
-                                    py: 1,
-                                    borderRadius: 10,
-                                    display: "inline-block",
-                                    fontWeight: 700
-                                }}
-                            >
-                                Completed
-                            </Box>
-                        </Paper>
-                    </Grid>
-
-                </Grid>
-
-                <Paper
-                    sx={{
-                        p: 4,
-                        mb: 4,
-                        bgcolor: "#f8fafc",
-                        pageBreakInside: "avoid"
-                    }}
-                >
-                    <Typography
-                        variant="h5"
-                        fontWeight={700}
-                        gutterBottom
-                    >
-                        Strengths
-                    </Typography>
-
-                    <Typography>
-                        {report.strengths ||
-                            "No strengths available"}
-                    </Typography>
-                </Paper>
-
-                <Paper
-                    sx={{
-                        p: 4,
-                        mb: 4,
-                        bgcolor: "#fff7ed",
-                        overflowWrap: "break-word",
-                        wordBreak: "break-word"
-                    }}
-                >
-                    <Typography
-                        variant="h5"
-                        fontWeight={700}
-                        gutterBottom
-                    >
-                        Areas For Improvement
-                    </Typography>
-
-                    <Typography>
-                        {report.weaknesses ||
-                            "No weaknesses available"}
-                    </Typography>
-                </Paper>
-
-                <Paper
-                    sx={{
-                        p: 4,
-                        bgcolor: "#ecfeff",
-                        overflowWrap: "break-word",
-                        wordBreak: "break-word"
-                    }}
-                >
-                    <Typography
-                        variant="h5"
-                        fontWeight={700}
-                        gutterBottom
-                    >
-                        AI Recommendations
-                    </Typography>
-
-                    <Typography>
-                        {report.recommendations ||
-                            "No recommendations available"}
-                    </Typography>
-                </Paper>
-
-            </Paper>
-        </Box>
+                        <Stack direction="row" spacing={2}>
+                            <Button variant="contained" onClick={downloadPdf} disabled={exporting}>
+                                {exporting ? "Preparing PDF..." : "Download PDF"}
+                            </Button>
+                            <Button variant="outlined" sx={{ bgcolor: "white" }} component={RouterLink} to={`/dashboard/${sessionId}`}>
+                                Back to results
+                            </Button>
+                        </Stack>
+                    </Stack>
+                )}
+            </Loadable>
+        </PageShell>
     );
 }
 
-export default FinalReport;
+function Section({ title, children }) {
+    return (
+        <Card title={title} sx={{ boxShadow: "none", border: "1px solid #e5e7eb" }}>
+            {children}
+        </Card>
+    );
+}

@@ -1,185 +1,79 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link as RouterLink, useParams } from "react-router-dom";
+import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 
-import {
-    Box,
-    Typography,
-    Paper,
-    CircularProgress,
-    Chip,
-    Divider
-} from "@mui/material";
+import { scoreHex } from "../utils/score";
+import useFetch from "../hooks/useFetch";
+import { BulletList, Card, Loadable, PageShell } from "../components/ui";
 
-import interviewApi from "../api/interviewApi";
-
-function InterviewHistory() {
-
+/** Every question with the candidate's answer, scores, feedback and the model answer. */
+export default function InterviewHistory() {
     const { sessionId } = useParams();
-
-    const [history, setHistory] =
-        useState([]);
-
-    const [loading, setLoading] =
-        useState(true);
-
-
-    async function loadHistory() {
-
-        try {
-
-            const response =
-                await interviewApi.get(
-                    `/api/interviews/${sessionId}/history`
-                );
-
-            setHistory(response.data);
-
-        } catch (error) {
-
-            console.error(error);
-
-        } finally {
-
-            setLoading(false);
-
-        }
-
-    }
-
-    useEffect(() => {
-
-        loadHistory();
-
-    }, []);
-
-    if (loading) {
-
-        return (
-            <Box
-                sx={{
-                    height: "100vh",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center"
-                }}
-            >
-                <CircularProgress />
-            </Box>
-        );
-    }
+    const { data, loading, error, reload } = useFetch(`/api/interviews/${sessionId}/history`);
 
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background:
-                    "linear-gradient(135deg,#0f172a,#312e81)",
-                p: 5
-            }}
-        >
-            <Paper
-                elevation={10}
-                sx={{
-                    maxWidth: 1200,
-                    mx: "auto",
-                    p: 5,
-                    borderRadius: 5
-                }}
-            >
-                <Typography
-                    variant="h3"
-                    fontWeight={700}
-                    gutterBottom
-                >
-                    Interview History
-                </Typography>
+        <PageShell maxWidth="md">
+            <Loadable loading={loading} error={error} onRetry={reload}>
+                <Stack spacing={3}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                        <Typography variant="h4" fontWeight={800} color="white">
+                            Your answers
+                        </Typography>
+                        <Button variant="outlined" sx={{ bgcolor: "white" }} component={RouterLink} to={`/dashboard/${sessionId}`}>
+                            Back to results
+                        </Button>
+                    </Stack>
 
-                <Typography
-                    color="text.secondary"
-                    mb={4}
-                >
-                    Question-wise Performance Analysis
-                </Typography>
+                    {(data ?? []).length === 0 && <Card>No answers have been submitted yet.</Card>}
 
-                {history.map(
-                    (item, index) => (
-                        <Paper
-                            key={index}
-                            elevation={3}
-                            sx={{
-                                p: 4,
-                                mb: 4,
-                                borderRadius: 4
-                            }}
-                        >
-                            <Box
-                                display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
-                                mb={2}
-                            >
-                                <Typography
-                                    variant="h5"
-                                    fontWeight={700}
-                                >
-                                    Question {index + 1}
+                    {(data ?? []).map((item) => (
+                        <Card key={item.questionNumber}>
+                            <Stack direction="row" justifyContent="space-between" spacing={2}>
+                                <Typography fontWeight={700}>
+                                    {item.questionNumber}. {item.question}
                                 </Typography>
+                                <Chip label={`${item.score}/10`} sx={{ bgcolor: scoreHex(item.score), color: "white", fontWeight: 700 }} />
+                            </Stack>
 
-                                <Chip
-                                    label={`${item.score}/10`}
-                                    color={
-                                        item.score >= 8
-                                            ? "success"
-                                            : item.score >= 6
-                                                ? "warning"
-                                                : "error"
-                                    }
-                                />
-                            </Box>
+                            {item.topic && <Chip size="small" label={item.topic} sx={{ my: 1 }} />}
 
-                            <Typography
-                                fontWeight={700}
-                                mb={1}
-                            >
-                                Question
-                            </Typography>
+                            <Typography variant="overline">Your answer</Typography>
+                            <Typography sx={{ whiteSpace: "pre-wrap", mb: 2 }}>{item.answer}</Typography>
 
-                            <Typography mb={3}>
-                                {item.question}
-                            </Typography>
+                            <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+                                <Chip variant="outlined" label={`Accuracy ${item.accuracyScore}`} />
+                                <Chip variant="outlined" label={`Depth ${item.depthScore}`} />
+                                <Chip variant="outlined" label={`Clarity ${item.clarityScore}`} />
+                                {item.durationSeconds > 0 && <Chip variant="outlined" label={`${item.durationSeconds}s`} />}
+                            </Stack>
 
-                            <Divider sx={{ mb: 3 }} />
+                            <Typography sx={{ mb: 1 }}>{item.feedback}</Typography>
+                            <BulletList items={item.improvements} empty="" />
 
-                            <Typography
-                                fontWeight={700}
-                                mb={1}
-                            >
-                                Your Answer
-                            </Typography>
+                            {item.idealAnswer && (
+                                <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: "action.hover" }}>
+                                    <Typography fontWeight={700} gutterBottom>
+                                        Model answer
+                                    </Typography>
+                                    <Typography variant="body2">{item.idealAnswer}</Typography>
+                                </Box>
+                            )}
 
-                            <Typography mb={3}>
-                                {item.answer}
-                            </Typography>
-
-                            <Divider sx={{ mb: 3 }} />
-
-                            <Typography
-                                fontWeight={700}
-                                mb={1}
-                            >
-                                AI Feedback
-                            </Typography>
-
-                            <Typography>
-                                {item.feedback}
-                            </Typography>
-
-                        </Paper>
-                    )
-                )}
-            </Paper>
-        </Box>
+                            {item.followupQuestion && (
+                                <Box sx={{ mt: 2, pl: 2, borderLeft: "3px solid #6366f1" }}>
+                                    <Typography variant="overline">Follow-up</Typography>
+                                    <Typography fontWeight={600}>{item.followupQuestion}</Typography>
+                                    {item.followupAnswer && <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.followupAnswer}</Typography>}
+                                    {item.followupScore != null && (
+                                        <Typography variant="body2" color="text.secondary">
+                                            Score {item.followupScore}/10 - {item.followupFeedback}
+                                        </Typography>
+                                    )}
+                                </Box>
+                            )}
+                        </Card>
+                    ))}
+                </Stack>
+            </Loadable>
+        </PageShell>
     );
 }
-
-export default InterviewHistory;

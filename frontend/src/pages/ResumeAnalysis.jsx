@@ -21,9 +21,6 @@ function ResumeAnalysis() {
     const [analysis, setAnalysis] = useState(null);
 
     const navigate = useNavigate();
-    const [startingInterview, setStartingInterview] =
-        useState(false);
-
 
     async function fetchAnalysis() {
         try {
@@ -75,29 +72,8 @@ function ResumeAnalysis() {
         );
     }
 
-    const handleStartInterview = async () => {
-        try {
-
-            setStartingInterview(true);
-
-            const response =
-                await interviewApi.post(
-                    `/api/interviews/start/${resumeId}`
-                );
-
-            const sessionId =
-                response.data.sessionId ||
-                response.data.id;
-
-            navigate(
-                `/setup/${sessionId}`
-            );
-
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setStartingInterview(false);
-        }
+    const handleStartInterview = () => {
+        navigate(`/configure/${resumeId}`);
     };
 
     return (
@@ -389,11 +365,7 @@ function ResumeAnalysis() {
                             },
                         }}
                     >
-                        {
-                            startingInterview
-                                ? "Preparing Interview..."
-                                : "🚀 Start Mock Interview"
-                        }
+                        🚀 Set up mock interview
                     </Button>
                 </Box>
             </Container>

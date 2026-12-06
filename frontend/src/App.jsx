@@ -8,6 +8,9 @@ import FinalReport from "./pages/FinalReport";
 import LoadingScreen from "./components/LoadingScreen.jsx";
 import InterviewSetup from "./pages/InterviewSetup.jsx";
 import InterviewHistory from "./pages/InterviewHistory.jsx";
+import InterviewConfigure from "./pages/InterviewConfigure.jsx";
+import MyInterviews from "./pages/MyInterviews.jsx";
+import Navbar from "./components/Navbar.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
@@ -29,7 +32,9 @@ function App() {
 function ProtectedRoutes() {
   return (
       <ProtectedRoute>
+        <Navbar />
         <Routes>
+          <Route path="/interviews" element={<MyInterviews />} />
           <Route
               path="/"
               element={<UploadResume
@@ -45,6 +50,11 @@ function ProtectedRoutes() {
               path="/analysis/:resumeId"
               element={<ResumeAnalysis />}
           />
+
+            <Route
+                path="/configure/:resumeId"
+                element={<InterviewConfigure />}
+            />
 
             <Route
                 path="/setup/:sessionId"
