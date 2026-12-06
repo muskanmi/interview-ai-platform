@@ -2,8 +2,11 @@ package com.interviewai.interview.repository;
 
 import com.interviewai.interview.entity.InterviewAnswer;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,4 +19,11 @@ public interface InterviewAnswerRepository
     Optional<InterviewAnswer> findBySessionIdAndQuestionId(Long sessionId, Long questionId);
 
     boolean existsBySessionIdAndQuestionId(Long sessionId, Long questionId);
+
+    void deleteBySessionId(Long sessionId);
+
+    /** One row per session: [sessionId, average overall score]. */
+    @Query("select a.sessionId, avg(a.score) from InterviewAnswer a "
+            + "where a.sessionId in :sessionIds group by a.sessionId")
+    List<Object[]> averageScoresBySession(@Param("sessionIds") Collection<Long> sessionIds);
 }

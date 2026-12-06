@@ -55,6 +55,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class InterviewServiceImplTest {
 
+    private static final Long USER_ID = 42L;
+
     @Mock private ResumeAiService ai;
     @Mock private ResumeRepository resumes;
     @Mock private InterviewSessionRepository sessions;
@@ -121,7 +123,7 @@ class InterviewServiceImplTest {
     @Test
     void startInterviewStoresConfigAndOnlyValidQuestions() {
         Resume resume = Resume.builder().id(1L).resumeText("Java developer").build();
-        when(resumes.findById(1L)).thenReturn(Optional.of(resume));
+        when(resumes.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(resume));
         when(ai.generateQuestions(eq("Java developer"), any(InterviewConfig.class))).thenReturn(List.of(
                 new GeneratedQuestionDTO("What is a bean?", "Spring", "EASY"),
                 new GeneratedQuestionDTO("   ", "Ignored", "easy"),
@@ -132,7 +134,7 @@ class InterviewServiceImplTest {
             return saved;
         });
 
-        SessionResponseDTO response = service.startInterview(1L, new StartInterviewRequest(
+        SessionResponseDTO response = service.startInterview(USER_ID, 1L, new StartInterviewRequest(
                 "Backend Engineer", "Mid", InterviewType.TECHNICAL, Difficulty.HARD, 5, null));
 
         assertThat(response.sessionId()).isEqualTo(10L);
@@ -156,12 +158,12 @@ class InterviewServiceImplTest {
     @Test
     void startInterviewWithoutBodyUsesDefaults() {
         Resume resume = Resume.builder().id(1L).resumeText("text").build();
-        when(resumes.findById(1L)).thenReturn(Optional.of(resume));
+        when(resumes.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(resume));
         when(ai.generateQuestions(eq("text"), any(InterviewConfig.class)))
                 .thenReturn(List.of(new GeneratedQuestionDTO("Q?", "T", "easy")));
         when(sessions.save(any(InterviewSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        SessionResponseDTO response = service.startInterview(1L, null);
+        SessionResponseDTO response = service.startInterview(USER_ID, 1L, null);
 
         assertThat(response.interviewType()).isEqualTo("MIXED");
         assertThat(response.difficulty()).isEqualTo("MEDIUM");
@@ -170,10 +172,10 @@ class InterviewServiceImplTest {
     @Test
     void startInterviewFailsWhenNoQuestionsAreReturned() {
         Resume resume = Resume.builder().id(1L).resumeText("text").build();
-        when(resumes.findById(1L)).thenReturn(Optional.of(resume));
+        when(resumes.findByIdAndUserId(1L, USER_ID)).thenReturn(Optional.of(resume));
         when(ai.generateQuestions(eq("text"), any(InterviewConfig.class))).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.startInterview(1L, null))
+        assertThatThrownBy(() -> service.startInterview(USER_ID, 1L, null))
                 .isInstanceOf(AiServiceException.class);
 
         verifyNoInteractions(sessions);
@@ -181,9 +183,9 @@ class InterviewServiceImplTest {
 
     @Test
     void startInterviewFailsForUnknownResume() {
-        when(resumes.findById(99L)).thenReturn(Optional.empty());
+        when(resumes.findByIdAndUserId(99L, USER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.startInterview(99L, null))
+        assertThatThrownBy(() -> service.startInterview(USER_ID, 99L, null))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -194,7 +196,7 @@ class InterviewServiceImplTest {
         InterviewSession session = session(5L, 1, 2, false);
         InterviewQuestion question = question(22L, 5L, 2, "Q2?", "Spring");
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(questions.findBySessionIdAndQuestionOrder(5L, 2)).thenReturn(Optional.of(question));
         when(answers.existsBySessionIdAndQuestionId(5L, 22L)).thenReturn(false);
         when(ai.evaluateAnswer(eq("Q2?"), eq("my answer"), eq("Spring"), any(InterviewConfig.class)))
@@ -203,7 +205,7 @@ class InterviewServiceImplTest {
         AnswerRequestDTO request = answerRequest("  my answer  ");
         request.setDurationSeconds(42);
 
-        AnswerEvaluationDTO result = service.submitAnswer(5L, request);
+        AnswerEvaluationDTO result = service.submitAnswer(USER_ID, 5L, request);
 
         assertThat(session.getCompleted()).isTrue();
         assertThat(session.getCurrentQuestionIndex()).isEqualTo(2);
@@ -225,12 +227,12 @@ class InterviewServiceImplTest {
         InterviewSession session = session(5L, 0, 3, false);
         InterviewQuestion question = question(21L, 5L, 1, "Q1?", "Java");
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(questions.findBySessionIdAndQuestionOrder(5L, 1)).thenReturn(Optional.of(question));
         when(ai.evaluateAnswer(eq("Q1?"), eq("answer"), eq("Java"), any(InterviewConfig.class)))
                 .thenReturn(evaluation(6));
 
-        AnswerEvaluationDTO result = service.submitAnswer(5L, answerRequest("answer"));
+        AnswerEvaluationDTO result = service.submitAnswer(USER_ID, 5L, answerRequest("answer"));
 
         assertThat(session.getCompleted()).isFalse();
         assertThat(session.getCurrentQuestionIndex()).isEqualTo(1);
@@ -243,11 +245,11 @@ class InterviewServiceImplTest {
         InterviewSession session = session(5L, 0, 3, false);
         InterviewQuestion question = question(21L, 5L, 1, "Q1?", "Java");
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(questions.findBySessionIdAndQuestionOrder(5L, 1)).thenReturn(Optional.of(question));
         when(answers.existsBySessionIdAndQuestionId(5L, 21L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.submitAnswer(5L, answerRequest("answer")))
+        assertThatThrownBy(() -> service.submitAnswer(USER_ID, 5L, answerRequest("answer")))
                 .isInstanceOf(BadRequestException.class);
 
         verifyNoInteractions(ai);
@@ -255,17 +257,17 @@ class InterviewServiceImplTest {
 
     @Test
     void answeringACompletedInterviewIsRejected() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 3, 3, true)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 3, 3, true)));
 
-        assertThatThrownBy(() -> service.submitAnswer(5L, answerRequest("answer")))
+        assertThatThrownBy(() -> service.submitAnswer(USER_ID, 5L, answerRequest("answer")))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void blankAnswersAreRejected() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 0, 3, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 0, 3, false)));
 
-        assertThatThrownBy(() -> service.submitAnswer(5L, answerRequest("   ")))
+        assertThatThrownBy(() -> service.submitAnswer(USER_ID, 5L, answerRequest("   ")))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -278,7 +280,7 @@ class InterviewServiceImplTest {
         InterviewQuestion answered = question(21L, 5L, 1, "Q1?", "Java");
         InterviewAnswer answer = InterviewAnswer.builder().id(1L).questionId(21L).answer("a1").build();
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(questions.findBySessionIdAndQuestionOrder(5L, 1)).thenReturn(Optional.of(answered));
         when(answers.findBySessionIdAndQuestionId(5L, 21L)).thenReturn(Optional.of(answer));
         when(ai.generateFollowupQuestion("Q1?", "a1")).thenReturn("Why?");
@@ -288,7 +290,7 @@ class InterviewServiceImplTest {
             return saved;
         });
 
-        FollowupQuestionDTO result = service.generateFollowupQuestion(5L);
+        FollowupQuestionDTO result = service.generateFollowupQuestion(USER_ID, 5L);
 
         assertThat(result.getFollowupId()).isEqualTo(99L);
         assertThat(result.getQuestion()).isEqualTo("Why?");
@@ -302,12 +304,12 @@ class InterviewServiceImplTest {
         InterviewFollowup existing = InterviewFollowup.builder()
                 .id(7L).followupQuestion("Already asked").build();
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(questions.findBySessionIdAndQuestionOrder(5L, 1)).thenReturn(Optional.of(answered));
         when(followups.findFirstBySessionIdAndQuestionIdOrderByIdDesc(5L, 21L))
                 .thenReturn(Optional.of(existing));
 
-        FollowupQuestionDTO result = service.generateFollowupQuestion(5L);
+        FollowupQuestionDTO result = service.generateFollowupQuestion(USER_ID, 5L);
 
         assertThat(result.getFollowupId()).isEqualTo(7L);
         assertThat(result.getQuestion()).isEqualTo("Already asked");
@@ -316,9 +318,9 @@ class InterviewServiceImplTest {
 
     @Test
     void followUpRequiresAnAnsweredQuestion() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 0, 3, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 0, 3, false)));
 
-        assertThatThrownBy(() -> service.generateFollowupQuestion(5L))
+        assertThatThrownBy(() -> service.generateFollowupQuestion(USER_ID, 5L))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -328,9 +330,9 @@ class InterviewServiceImplTest {
                 .id(7L).sessionId(5L).followupAnswer("done").build();
 
         when(followups.findById(7L)).thenReturn(Optional.of(answered));
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 1, 3, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 1, 3, false)));
 
-        assertThatThrownBy(() -> service.evaluateFollowupAnswer(7L, "again"))
+        assertThatThrownBy(() -> service.evaluateFollowupAnswer(USER_ID, 7L, "again"))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -338,9 +340,9 @@ class InterviewServiceImplTest {
 
     @Test
     void statusReportsProgress() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 2, 4, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 2, 4, false)));
 
-        InterviewStatusDTO status = service.getStatus(5L);
+        InterviewStatusDTO status = service.getStatus(USER_ID, 5L);
 
         assertThat(status.getAnsweredQuestions()).isEqualTo(2);
         assertThat(status.getTotalQuestions()).isEqualTo(4);
@@ -360,7 +362,7 @@ class InterviewServiceImplTest {
                 InterviewAnswer.builder().id(1L).questionId(21L).answer("a1").score(6).build(),
                 InterviewAnswer.builder().id(2L).questionId(22L).answer("a2").score(9).build());
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(answers.findBySessionIdOrderByIdAsc(5L)).thenReturn(stored);
         when(questions.findBySessionIdOrderByQuestionOrder(5L)).thenReturn(List.of(q1, q2));
 
@@ -376,7 +378,7 @@ class InterviewServiceImplTest {
 
         when(ai.generateInterviewReport(anyList(), any(InterviewConfig.class), eq(7.5))).thenReturn(generated);
 
-        var response = service.completeInterview(5L);
+        var response = service.completeInterview(USER_ID, 5L);
 
         assertThat(response.getCompleted()).isTrue();
 
@@ -389,9 +391,9 @@ class InterviewServiceImplTest {
 
     @Test
     void completingWithoutAnyAnswerIsRejected() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 0, 3, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 0, 3, false)));
 
-        assertThatThrownBy(() -> service.completeInterview(5L))
+        assertThatThrownBy(() -> service.completeInterview(USER_ID, 5L))
                 .isInstanceOf(BadRequestException.class);
 
         verifyNoInteractions(ai);
@@ -402,14 +404,14 @@ class InterviewServiceImplTest {
         InterviewSession session = session(5L, 1, 5, false);
         InterviewQuestion q1 = question(21L, 5L, 1, "Q1?", "Java");
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(answers.findBySessionIdOrderByIdAsc(5L)).thenReturn(List.of(
                 InterviewAnswer.builder().id(1L).questionId(21L).answer("a1").score(5).build()));
         when(questions.findBySessionIdOrderByQuestionOrder(5L)).thenReturn(List.of(q1));
         when(ai.generateInterviewReport(anyList(), any(InterviewConfig.class), eq(5.0)))
                 .thenReturn(new InterviewReportDTO());
 
-        service.completeInterview(5L);
+        service.completeInterview(USER_ID, 5L);
 
         assertThat(session.getCompleted()).isTrue();
         assertThat(session.getCompletedAt()).isNotNull();
@@ -419,9 +421,9 @@ class InterviewServiceImplTest {
 
     @Test
     void finalReportIsNotFoundBeforeTheInterviewIsCompleted() {
-        when(sessions.findById(5L)).thenReturn(Optional.of(session(5L, 1, 3, false)));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session(5L, 1, 3, false)));
 
-        assertThatThrownBy(() -> service.getFinalReport(5L))
+        assertThatThrownBy(() -> service.getFinalReport(USER_ID, 5L))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
 
@@ -440,7 +442,7 @@ class InterviewServiceImplTest {
                 .overallSummary("Good")
                 .build();
 
-        when(sessions.findById(5L)).thenReturn(Optional.of(session));
+        when(sessions.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(session));
         when(reports.findBySessionId(5L)).thenReturn(Optional.of(report));
         when(answers.findBySessionIdOrderByIdAsc(5L)).thenReturn(List.of(
                 InterviewAnswer.builder().id(1L).questionId(21L).score(6).build(),
@@ -449,7 +451,7 @@ class InterviewServiceImplTest {
                 question(21L, 5L, 1, "Q1?", "Java"),
                 question(22L, 5L, 2, "Q2?", "Java")));
 
-        FinalReportDTO result = service.getFinalReport(5L);
+        FinalReportDTO result = service.getFinalReport(USER_ID, 5L);
 
         assertThat(result.strengths()).containsExactly("Strong Java", "Clear answers");
         assertThat(result.weaknesses()).containsExactly("Weak testing");

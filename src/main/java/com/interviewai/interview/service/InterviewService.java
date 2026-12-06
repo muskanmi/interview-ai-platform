@@ -4,25 +4,33 @@ import com.interviewai.interview.dto.*;
 
 import java.util.List;
 
+/**
+ * Every operation takes the id of the signed-in user and only ever sees that
+ * user's own interviews; anything else behaves as "not found".
+ */
 public interface InterviewService {
 
-    SessionResponseDTO startInterview(Long resumeId, StartInterviewRequest request);
+    SessionResponseDTO startInterview(Long userId, Long resumeId, StartInterviewRequest request);
 
-    QuestionResponseDTO getCurrentQuestion(Long sessionId);
+    QuestionResponseDTO getCurrentQuestion(Long userId, Long sessionId);
 
-    AnswerEvaluationDTO submitAnswer(Long sessionId, AnswerRequestDTO request);
+    AnswerEvaluationDTO submitAnswer(Long userId, Long sessionId, AnswerRequestDTO request);
 
-    InterviewStatusDTO getStatus(Long sessionId);
+    InterviewStatusDTO getStatus(Long userId, Long sessionId);
 
-    List<InterviewHistoryDTO> getHistory(Long sessionId);
+    List<InterviewHistoryDTO> getHistory(Long userId, Long sessionId);
 
-    InterviewDashboardDTO getDashboard(Long sessionId);
+    InterviewDashboardDTO getDashboard(Long userId, Long sessionId);
 
-    FollowupQuestionDTO generateFollowupQuestion(Long sessionId);
+    FollowupQuestionDTO generateFollowupQuestion(Long userId, Long sessionId);
 
-    AnswerEvaluationDTO evaluateFollowupAnswer(Long followupId, String answer);
+    AnswerEvaluationDTO evaluateFollowupAnswer(Long userId, Long followupId, String answer);
 
-    InterviewCompleteResponseDTO completeInterview(Long sessionId);
+    InterviewCompleteResponseDTO completeInterview(Long userId, Long sessionId);
 
-    FinalReportDTO getFinalReport(Long sessionId);
+    FinalReportDTO getFinalReport(Long userId, Long sessionId);
+
+    List<InterviewSummaryDTO> listInterviews(Long userId);
+
+    void deleteInterview(Long userId, Long sessionId);
 }

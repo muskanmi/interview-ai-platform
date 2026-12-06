@@ -18,6 +18,9 @@ public class Resume {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Owner of the resume; every read and write is scoped to this user. */
+    private Long userId;
+
     private String fileName;
 
     private String candidateName;

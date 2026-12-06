@@ -18,6 +18,9 @@ public class InterviewSession {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Owner of the interview; every read and write is scoped to this user. */
+    private Long userId;
+
     private Long resumeId;
 
     private LocalDateTime startedAt;

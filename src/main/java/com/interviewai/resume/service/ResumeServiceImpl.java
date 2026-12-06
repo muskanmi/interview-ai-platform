@@ -6,6 +6,7 @@ import com.interviewai.ai.service.ResumeAiService;
 import com.interviewai.common.error.BadRequestException;
 import com.interviewai.common.error.ResourceNotFoundException;
 import com.interviewai.resume.dto.ResumeParsedDto;
+import com.interviewai.resume.dto.ResumeSummaryDTO;
 import com.interviewai.resume.entity.Resume;
 import com.interviewai.resume.repository.ResumeRepository;
 import org.apache.pdfbox.Loader;
@@ -20,6 +21,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
 
 @Service
 public class ResumeServiceImpl implements ResumeService {
@@ -44,7 +46,7 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
-    public Resume uploadResume(MultipartFile file) {
+    public Resume uploadResume(Long userId, MultipartFile file) {
 
         byte[] bytes = readPdfBytes(file);
         String text = extractText(bytes);
@@ -61,6 +63,7 @@ public class ResumeServiceImpl implements ResumeService {
         }
 
         return resumeRepository.save(Resume.builder()
+                .userId(userId)
                 .fileName(file.getOriginalFilename())
                 .candidateName(parsed.candidateName())
                 .experience(experience)
@@ -72,17 +75,29 @@ public class ResumeServiceImpl implements ResumeService {
     }
 
     @Override
-    public ResumeAnalysisDTO analyzeResume(Long id) {
-        return resumeAiService.analyzeResume(requireResume(id).getResumeText());
+    public ResumeAnalysisDTO analyzeResume(Long userId, Long id) {
+        return resumeAiService.analyzeResume(requireResume(userId, id).getResumeText());
     }
 
     @Override
-    public JobMatchDTO analyzeJobMatch(Long id, String jobDescription) {
-        return resumeAiService.analyzeJobMatch(requireResume(id).getResumeText(), jobDescription);
+    public JobMatchDTO analyzeJobMatch(Long userId, Long id, String jobDescription) {
+        return resumeAiService.analyzeJobMatch(requireResume(userId, id).getResumeText(), jobDescription);
     }
 
-    private Resume requireResume(Long id) {
-        return resumeRepository.findById(id)
+    @Override
+    public List<ResumeSummaryDTO> listResumes(Long userId) {
+        return resumeRepository.findByUserIdOrderByUploadedAtDesc(userId).stream()
+                .map(resume -> new ResumeSummaryDTO(
+                        resume.getId(),
+                        resume.getFileName(),
+                        resume.getCandidateName(),
+                        resume.getExperience(),
+                        resume.getUploadedAt()))
+                .toList();
+    }
+
+    private Resume requireResume(Long userId, Long id) {
+        return resumeRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
     }
 

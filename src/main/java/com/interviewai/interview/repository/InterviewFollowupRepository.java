@@ -11,6 +11,8 @@ public interface InterviewFollowupRepository
 
     List<InterviewFollowup> findBySessionId(Long sessionId);
 
+    void deleteBySessionId(Long sessionId);
+
     Optional<InterviewFollowup> findFirstBySessionIdAndQuestionIdOrderByIdDesc(
             Long sessionId,
             Long questionId

@@ -68,9 +68,9 @@ public class InterviewServiceImpl implements InterviewService {
     // ------------------------------------------------------------------
 
     @Override
-    public SessionResponseDTO startInterview(Long resumeId, StartInterviewRequest request) {
+    public SessionResponseDTO startInterview(Long userId, Long resumeId, StartInterviewRequest request) {
 
-        Resume resume = resumeRepository.findById(resumeId)
+        Resume resume = resumeRepository.findByIdAndUserId(resumeId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
 
         InterviewConfig config = InterviewConfig.from(request);
@@ -89,6 +89,7 @@ public class InterviewServiceImpl implements InterviewService {
 
             InterviewSession session = sessionRepository.save(
                     InterviewSession.builder()
+                            .userId(userId)
                             .resumeId(resumeId)
                             .targetRole(config.targetRole())
                             .experienceLevel(config.experienceLevel())
@@ -121,9 +122,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public QuestionResponseDTO getCurrentQuestion(Long sessionId) {
+    public QuestionResponseDTO getCurrentQuestion(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
         requireActive(session);
 
         int index = currentIndex(session);
@@ -140,9 +141,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public AnswerEvaluationDTO submitAnswer(Long sessionId, AnswerRequestDTO request) {
+    public AnswerEvaluationDTO submitAnswer(Long userId, Long sessionId, AnswerRequestDTO request) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
         requireActive(session);
 
         String answerText = request == null || request.getAnswer() == null
@@ -206,9 +207,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public InterviewStatusDTO getStatus(Long sessionId) {
+    public InterviewStatusDTO getStatus(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
 
         int total = totalQuestions(session);
         int answered = Math.min(currentIndex(session), total);
@@ -229,9 +230,9 @@ public class InterviewServiceImpl implements InterviewService {
     // ------------------------------------------------------------------
 
     @Override
-    public FollowupQuestionDTO generateFollowupQuestion(Long sessionId) {
+    public FollowupQuestionDTO generateFollowupQuestion(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
 
         // The follow-up belongs to the question that was just answered, which
         // is the one at position "number of answered questions".
@@ -267,12 +268,12 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public AnswerEvaluationDTO evaluateFollowupAnswer(Long followupId, String answer) {
+    public AnswerEvaluationDTO evaluateFollowupAnswer(Long userId, Long followupId, String answer) {
 
         InterviewFollowup followup = followupRepository.findById(followupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Follow-up question not found"));
 
-        InterviewSession session = requireSession(followup.getSessionId());
+        InterviewSession session = requireSession(userId, followup.getSessionId());
 
         if (followup.getFollowupAnswer() != null) {
             throw new BadRequestException("This follow-up has already been answered");
@@ -311,9 +312,9 @@ public class InterviewServiceImpl implements InterviewService {
     // ------------------------------------------------------------------
 
     @Override
-    public List<InterviewHistoryDTO> getHistory(Long sessionId) {
+    public List<InterviewHistoryDTO> getHistory(Long userId, Long sessionId) {
 
-        requireSession(sessionId);
+        requireSession(userId, sessionId);
 
         List<InterviewAnswer> answers = answerRepository.findBySessionIdOrderByIdAsc(sessionId);
         Map<Long, InterviewQuestion> questions = questionsById(sessionId);
@@ -350,9 +351,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public InterviewDashboardDTO getDashboard(Long sessionId) {
+    public InterviewDashboardDTO getDashboard(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
 
         List<InterviewAnswer> answers = answerRepository.findBySessionIdOrderByIdAsc(sessionId);
         double average = ScoreCalculator.average(
@@ -372,9 +373,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public InterviewCompleteResponseDTO completeInterview(Long sessionId) {
+    public InterviewCompleteResponseDTO completeInterview(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
 
         List<InterviewAnswer> answers = answerRepository.findBySessionIdOrderByIdAsc(sessionId);
 
@@ -397,9 +398,9 @@ public class InterviewServiceImpl implements InterviewService {
     }
 
     @Override
-    public FinalReportDTO getFinalReport(Long sessionId) {
+    public FinalReportDTO getFinalReport(Long userId, Long sessionId) {
 
-        InterviewSession session = requireSession(sessionId);
+        InterviewSession session = requireSession(userId, sessionId);
 
         InterviewReport report = reportRepository.findBySessionId(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("The final report is not ready yet"));
@@ -424,6 +425,66 @@ public class InterviewServiceImpl implements InterviewService {
                 session.getInterviewType(),
                 session.getDifficulty(),
                 report.getCreatedAt());
+    }
+
+    // ------------------------------------------------------------------
+    // Listing and deleting
+    // ------------------------------------------------------------------
+
+    @Override
+    public List<InterviewSummaryDTO> listInterviews(Long userId) {
+
+        List<InterviewSession> sessions = sessionRepository.findByUserIdOrderByStartedAtDesc(userId);
+
+        if (sessions.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> sessionIds = sessions.stream().map(InterviewSession::getId).toList();
+        List<Long> resumeIds = sessions.stream().map(InterviewSession::getResumeId).distinct().toList();
+
+        Map<Long, Double> averages = new HashMap<>();
+        for (Object[] row : answerRepository.averageScoresBySession(sessionIds)) {
+            averages.put((Long) row[0], Math.round(((Number) row[1]).doubleValue() * 10) / 10.0);
+        }
+
+        Map<Long, String> resumeNames = new HashMap<>();
+        for (Resume resume : resumeRepository.findAllById(resumeIds)) {
+            resumeNames.put(resume.getId(), resume.getFileName());
+        }
+
+        List<InterviewSummaryDTO> summaries = new ArrayList<>();
+
+        for (InterviewSession session : sessions) {
+            summaries.add(new InterviewSummaryDTO(
+                    session.getId(),
+                    session.getResumeId(),
+                    resumeNames.get(session.getResumeId()),
+                    session.getTargetRole(),
+                    session.getInterviewType(),
+                    session.getDifficulty(),
+                    session.getStartedAt(),
+                    isCompleted(session),
+                    currentIndex(session),
+                    totalQuestions(session),
+                    averages.get(session.getId())));
+        }
+
+        return summaries;
+    }
+
+    @Override
+    public void deleteInterview(Long userId, Long sessionId) {
+
+        InterviewSession session = requireSession(userId, sessionId);
+
+        transactionTemplate.executeWithoutResult(status -> {
+            reportRepository.deleteBySessionId(sessionId);
+            followupRepository.deleteBySessionId(sessionId);
+            answerRepository.deleteBySessionId(sessionId);
+            questionRepository.deleteBySessionId(sessionId);
+            sessionRepository.delete(session);
+        });
     }
 
     // ------------------------------------------------------------------
@@ -507,8 +568,8 @@ public class InterviewServiceImpl implements InterviewService {
         return byQuestion;
     }
 
-    private InterviewSession requireSession(Long sessionId) {
-        return sessionRepository.findById(sessionId)
+    private InterviewSession requireSession(Long userId, Long sessionId) {
+        return sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview not found"));
     }
 

@@ -11,4 +11,6 @@ public interface InterviewReportRepository
     Optional<InterviewReport> findBySessionId(
             Long sessionId
     );
+
+    void deleteBySessionId(Long sessionId);
 }

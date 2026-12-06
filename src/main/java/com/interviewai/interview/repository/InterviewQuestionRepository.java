@@ -21,4 +21,6 @@ public interface InterviewQuestionRepository
     );
 
     long countBySessionId(Long sessionId);
+
+    void deleteBySessionId(Long sessionId);
 }
