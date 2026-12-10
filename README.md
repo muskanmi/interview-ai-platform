@@ -5,6 +5,21 @@
 Upload your resume and practise a realistic interview built from **your own experience**. Gemini generates the
 questions, evaluates every answer against a rubric, asks follow-ups, and writes a final report you can download.
 
+![Home dashboard](docs/screenshots/home.png)
+
+<details>
+<summary>More screenshots</summary>
+
+| Progress and achievements | Interview room |
+| --- | --- |
+| ![Progress](docs/screenshots/progress.png) | ![Interview room](docs/screenshots/interview-room.png) |
+
+| Final report | Dark mode results |
+| --- | --- |
+| ![Report](docs/screenshots/report.png) | ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
+
+</details>
+
 ## Features
 
 - **Accounts** - register and sign in with JWT authentication. Each user only ever sees their own resumes and interviews.
@@ -18,7 +33,14 @@ questions, evaluates every answer against a rubric, asks follow-ups, and writes 
 - **Follow-up questions** - ask for a deeper follow-up on any answer and get that scored too.
 - **Voice dictation** - answer by speaking (browser speech recognition) and see a per-question timer.
 - **Results and report** - per-topic skill breakdown, hiring recommendation, strengths, weaknesses, next steps, PDF download.
-- **My interviews** - history of all interviews with a score trend chart; delete any interview.
+- **My interviews** - history of all interviews with a score trend chart; delete any interview or retake it with the
+  same settings.
+- **Home dashboard** - headline numbers, a "continue where you left off" card and a resume library, so you can start
+  a new interview without uploading again.
+- **Progress and achievements** - score trend, practice streak, strongest and weakest topics, and eight badges.
+- **Shareable reports** - turn on a secret public link for a report (and turn it off again at any time).
+- **Account settings** - change your name or password and permanently delete your account and all of its data.
+- **Dark mode and responsive layout** - a shared design system, toasts, skeleton loaders and mobile support.
 
 ## Architecture
 
@@ -56,7 +78,7 @@ Design decisions worth knowing about:
 
 ## API
 
-Base path: `/api/v1`. Everything except `/api/auth/register`, `/api/auth/login` and the health endpoint needs
+Base path: `/api/v1`. Everything except `/api/auth/register`, `/api/auth/login`, `/api/public/**` and the health endpoint needs
 `Authorization: Bearer <token>`. Interactive docs are at `/api/v1/swagger-ui.html`.
 
 | Method | Path | Description |
@@ -64,6 +86,10 @@ Base path: `/api/v1`. Everything except `/api/auth/register`, `/api/auth/login` 
 | POST | `/api/auth/register` | Create an account, returns a token |
 | POST | `/api/auth/login` | Sign in, returns a token |
 | GET | `/api/auth/me` | Current user |
+| PUT | `/api/auth/me` | Update your name |
+| POST | `/api/auth/change-password` | Change your password |
+| DELETE | `/api/auth/me` | Delete your account and all data (needs password) |
+| GET | `/api/stats` | Stats, trend, strongest/weakest topics, streak and badges |
 | POST | `/api/resumes/upload` | Upload a PDF resume |
 | GET | `/api/resumes` | List your resumes |
 | GET | `/api/resumes/{id}/analysis` | AI analysis of a resume |
@@ -80,6 +106,10 @@ Base path: `/api/v1`. Everything except `/api/auth/register`, `/api/auth/login` 
 | POST | `/api/interviews/{id}/complete` | Finish and generate the report |
 | GET | `/api/interviews/{id}/final-report` | The final report |
 | DELETE | `/api/interviews/{id}` | Delete an interview |
+| POST | `/api/interviews/{id}/retake` | Start a new interview with the same settings |
+| POST / DELETE | `/api/interviews/{id}/share` | Create or revoke the public report link |
+| GET | `/api/public/reports/{token}` | Read a shared report (no sign-in) |
+| DELETE | `/api/resumes/{id}` | Delete a resume and its interviews |
 
 ## Running it
 
