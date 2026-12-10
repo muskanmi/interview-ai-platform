@@ -28,6 +28,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             Pattern.compile("POST /api/interviews/\\d+/answer"),
             Pattern.compile("POST /api/interviews/\\d+/followup"),
             Pattern.compile("POST /api/interviews/followup/\\d+/answer"),
+            Pattern.compile("POST /api/interviews/\\d+/retake"),
             Pattern.compile("POST /api/interviews/\\d+/complete")
     );
 

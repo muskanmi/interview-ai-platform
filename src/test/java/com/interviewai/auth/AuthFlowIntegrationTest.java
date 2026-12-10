@@ -2,7 +2,9 @@ package com.interviewai.auth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.interviewai.interview.entity.InterviewReport;
 import com.interviewai.interview.entity.InterviewSession;
+import com.interviewai.interview.repository.InterviewReportRepository;
 import com.interviewai.interview.repository.InterviewSessionRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ class AuthFlowIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired InterviewSessionRepository sessions;
+    @Autowired InterviewReportRepository reports;
 
     private String register(String email) throws Exception {
         String body = mapper.writeValueAsString(java.util.Map.of(
@@ -161,5 +164,41 @@ class AuthFlowIntegrationTest {
 
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(newLogin))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reportCanBeSharedPubliclyAndUnshared() throws Exception {
+        String token = register("share-" + UUID.randomUUID() + "@example.com");
+        String auth = "Bearer " + token;
+        long userId = mapper.readTree(mvc.perform(get("/api/auth/me").header("Authorization", auth))
+                .andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        InterviewSession session = sessions.save(InterviewSession.builder()
+                .userId(userId).resumeId(1L).startedAt(LocalDateTime.now())
+                .currentQuestionIndex(3).totalQuestions(3).completed(true).targetRole("Backend").build());
+
+        // Not finished yet: nothing to share.
+        mvc.perform(post("/api/interviews/" + session.getId() + "/share").header("Authorization", auth))
+                .andExpect(status().isBadRequest());
+
+        reports.save(InterviewReport.builder()
+                .sessionId(session.getId()).averageScore(7.5).overallSummary("Good")
+                .strengths("A").weaknesses("B").recommendations("C").createdAt(LocalDateTime.now()).build());
+
+        String shared = mvc.perform(post("/api/interviews/" + session.getId() + "/share").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String shareToken = mapper.readTree(shared).get("token").asText();
+
+        // Anyone with the link can read it, without signing in.
+        mvc.perform(get("/api/public/reports/" + shareToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averageScore").value(7.5));
+
+        mvc.perform(delete("/api/interviews/" + session.getId() + "/share").header("Authorization", auth))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/public/reports/" + shareToken)).andExpect(status().isNotFound());
     }
 }

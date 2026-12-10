@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -399,8 +400,74 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     public FinalReportDTO getFinalReport(Long userId, Long sessionId) {
+        return buildFinalReport(requireSession(userId, sessionId));
+    }
+
+    @Override
+    public SessionResponseDTO retakeInterview(Long userId, Long sessionId) {
+
+        InterviewSession original = requireSession(userId, sessionId);
+
+        StartInterviewRequest request = new StartInterviewRequest(
+                original.getTargetRole(),
+                original.getExperienceLevel(),
+                parseEnum(InterviewType.class, original.getInterviewType()),
+                parseEnum(Difficulty.class, original.getDifficulty()),
+                original.getTotalQuestions() == null ? null : Math.max(3, original.getTotalQuestions()),
+                original.getJobDescription());
+
+        return startInterview(userId, original.getResumeId(), request);
+    }
+
+    @Override
+    public String shareReport(Long userId, Long sessionId) {
 
         InterviewSession session = requireSession(userId, sessionId);
+
+        if (reportRepository.findBySessionId(sessionId).isEmpty()) {
+            throw new BadRequestException("Finish the interview before sharing its report");
+        }
+
+        if (session.getShareToken() == null) {
+            session.setShareToken(
+                    UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", ""));
+            sessionRepository.save(session);
+        }
+
+        return session.getShareToken();
+    }
+
+    @Override
+    public void unshareReport(Long userId, Long sessionId) {
+
+        InterviewSession session = requireSession(userId, sessionId);
+        session.setShareToken(null);
+        sessionRepository.save(session);
+    }
+
+    @Override
+    public FinalReportDTO getSharedReport(String token) {
+
+        InterviewSession session = sessionRepository.findByShareToken(token)
+                .orElseThrow(() -> new ResourceNotFoundException("This shared report does not exist or is no longer shared"));
+
+        return buildFinalReport(session);
+    }
+
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Enum.valueOf(type, value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private FinalReportDTO buildFinalReport(InterviewSession session) {
+
+        Long sessionId = session.getId();
 
         InterviewReport report = reportRepository.findBySessionId(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("The final report is not ready yet"));

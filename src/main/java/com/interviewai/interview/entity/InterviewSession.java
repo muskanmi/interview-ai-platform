@@ -33,6 +33,10 @@ public class InterviewSession {
 
     private Boolean completed;
 
+    /** Random token of the public read-only report link; null while the report is private. */
+    @Column(unique = true, length = 64)
+    private String shareToken;
+
     private String targetRole;
 
     private String experienceLevel;

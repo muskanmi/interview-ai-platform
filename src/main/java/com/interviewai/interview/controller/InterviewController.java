@@ -4,11 +4,13 @@ import com.interviewai.auth.security.AuthUser;
 import com.interviewai.interview.dto.*;
 import com.interviewai.interview.service.InterviewService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/interviews")
@@ -104,6 +106,27 @@ public class InterviewController {
             @PathVariable Long sessionId) {
 
         interviewService.deleteInterview(user.id(), sessionId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Starts a fresh interview with the same resume and settings. */
+    @PostMapping("/{sessionId}/retake")
+    public ResponseEntity<SessionResponseDTO> retake(@AuthenticationPrincipal AuthUser user,
+            @PathVariable Long sessionId) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(interviewService.retakeInterview(user.id(), sessionId));
+    }
+
+    /** Turns on the public link for a finished interview's report. */
+    @PostMapping("/{sessionId}/share")
+    public ResponseEntity<Map<String, String>> share(@AuthenticationPrincipal AuthUser user,
+            @PathVariable Long sessionId) {
+        return ResponseEntity.ok(Map.of("token", interviewService.shareReport(user.id(), sessionId)));
+    }
+
+    @DeleteMapping("/{sessionId}/share")
+    public ResponseEntity<Void> unshare(@AuthenticationPrincipal AuthUser user,
+            @PathVariable Long sessionId) {
+        interviewService.unshareReport(user.id(), sessionId);
         return ResponseEntity.noContent().build();
     }
 }

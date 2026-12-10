@@ -39,4 +39,15 @@ public interface InterviewService {
 
     /** Removes all of a user's interviews (used when the account is deleted). */
     void deleteAllInterviews(Long userId);
+
+    /** Starts a new interview with the same settings (and resume) as an earlier one. */
+    SessionResponseDTO retakeInterview(Long userId, Long sessionId);
+
+    /** Creates (or returns) the secret token of the public read-only report link. */
+    String shareReport(Long userId, Long sessionId);
+
+    void unshareReport(Long userId, Long sessionId);
+
+    /** The report behind a public link; unknown tokens give "not found". */
+    FinalReportDTO getSharedReport(String token);
 }
