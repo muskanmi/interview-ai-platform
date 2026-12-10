@@ -81,5 +81,9 @@ export const uploadResumeApi = async (file, onProgress) => {
 export const registerApi = (payload) => API.post("/api/auth/register", payload);
 export const loginApi = (payload) => API.post("/api/auth/login", payload);
 export const meApi = () => API.get("/api/auth/me");
+export const updateProfileApi = (payload) => API.put("/api/auth/me", payload);
+export const changePasswordApi = (payload) => API.post("/api/auth/change-password", payload);
+export const deleteAccountApi = (password) => API.delete("/api/auth/me", { data: { password } });
+export const deleteResumeApi = (id) => API.delete(`/api/resumes/${id}`);
 
 export default API;

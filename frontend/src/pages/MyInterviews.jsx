@@ -50,7 +50,7 @@ export default function MyInterviews() {
                         title="My interviews"
                         subtitle="Everything you have practised, with your score trend."
                         actions={
-                            <Button variant="contained" component={RouterLink} to="/">
+                            <Button variant="contained" component={RouterLink} to="/upload">
                                 New interview
                             </Button>
                         }
@@ -67,7 +67,7 @@ export default function MyInterviews() {
                     {interviews.length === 0 && (
                         <Card>
                             <Typography gutterBottom>You have not taken an interview yet.</Typography>
-                            <Button variant="contained" component={RouterLink} to="/">
+                            <Button variant="contained" component={RouterLink} to="/upload">
                                 Upload a resume and start
                             </Button>
                         </Card>

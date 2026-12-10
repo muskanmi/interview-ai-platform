@@ -65,21 +65,21 @@ public final class StatsCalculator {
         if (chronologicalScores.size() >= 3) {
             double first = chronologicalScores.get(0);
             double last = chronologicalScores.get(chronologicalScores.size() - 1);
-            improver = last - first >= 10;
+            improver = last - first >= 1;
         }
 
         boolean topicMaster = topics.stream()
-                .anyMatch(topic -> topic.questionCount() >= 3 && topic.averageScore() >= 85);
+                .anyMatch(topic -> topic.questionCount() >= 3 && topic.averageScore() >= 8.5);
 
         List<BadgeDTO> badges = new ArrayList<>();
         badges.add(new BadgeDTO("first-steps", "First steps", "Complete your first interview", completedInterviews >= 1));
         badges.add(new BadgeDTO("regular", "Regular", "Complete 5 interviews", completedInterviews >= 5));
         badges.add(new BadgeDTO("veteran", "Veteran", "Complete 15 interviews", completedInterviews >= 15));
-        badges.add(new BadgeDTO("high-scorer", "High scorer", "Average 80 or more in an interview", bestInterviewScore >= 80));
+        badges.add(new BadgeDTO("high-scorer", "High scorer", "Average 8 or more in an interview", bestInterviewScore >= 8));
         badges.add(new BadgeDTO("streak-3", "On a roll", "Practice 3 days in a row", streakDays >= 3));
         badges.add(new BadgeDTO("streak-7", "Unstoppable", "Practice 7 days in a row", streakDays >= 7));
-        badges.add(new BadgeDTO("topic-master", "Topic master", "Average 85+ across 3 answers in one topic", topicMaster));
-        badges.add(new BadgeDTO("improver", "Improver", "Raise your interview score by 10 points", improver));
+        badges.add(new BadgeDTO("topic-master", "Topic master", "Average 8.5+ across 3 answers in one topic", topicMaster));
+        badges.add(new BadgeDTO("improver", "Improver", "Raise your interview score by 1 point", improver));
         return badges;
     }
 

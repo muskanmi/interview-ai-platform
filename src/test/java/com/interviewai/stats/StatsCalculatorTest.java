@@ -32,8 +32,8 @@ class StatsCalculatorTest {
     @Test
     void weakestAndStrongestAreOrderedByAverage() {
         List<ScoredTopic> entries = List.of(
-                new ScoredTopic("Java", 90), new ScoredTopic("Java", 80),
-                new ScoredTopic("SQL", 40), new ScoredTopic("React", 70));
+                new ScoredTopic("Java", 9), new ScoredTopic("Java", 8),
+                new ScoredTopic("SQL", 4), new ScoredTopic("React", 7));
 
         List<SkillScoreDTO> weakest = StatsCalculator.weakest(entries, 2, 1);
         assertEquals("SQL", weakest.get(0).skill());
@@ -48,8 +48,8 @@ class StatsCalculatorTest {
         List<BadgeDTO> none = StatsCalculator.badges(0, 0, 0, List.of(), List.of());
         assertTrue(none.stream().noneMatch(BadgeDTO::earned));
 
-        List<BadgeDTO> some = StatsCalculator.badges(5, 3, 85, List.of(60.0, 70.0, 85.0),
-                List.of(new SkillScoreDTO("Java", 90, 3)));
+        List<BadgeDTO> some = StatsCalculator.badges(5, 3, 8.5, List.of(6.0, 7.0, 8.5),
+                List.of(new SkillScoreDTO("Java", 9, 3)));
 
         assertTrue(earned(some, "first-steps"));
         assertTrue(earned(some, "regular"));

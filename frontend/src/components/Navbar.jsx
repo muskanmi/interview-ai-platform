@@ -15,8 +15,10 @@ import {
     Tooltip,
     Typography,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
+import HomeIcon from "@mui/icons-material/Home";
+import InsightsIcon from "@mui/icons-material/Insights";
+import PersonIcon from "@mui/icons-material/Person";
 import HistoryIcon from "@mui/icons-material/History";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -27,7 +29,8 @@ import { useAuth } from "../auth/AuthContext";
 import useColorMode from "../useColorMode";
 
 const LINKS = [
-    { to: "/", label: "New interview", icon: <AddIcon fontSize="small" />, end: true },
+    { to: "/", label: "Home", icon: <HomeIcon fontSize="small" />, end: true },
+    { to: "/progress", label: "Progress", icon: <InsightsIcon fontSize="small" /> },
     { to: "/interviews", label: "My interviews", icon: <HistoryIcon fontSize="small" /> },
 ];
 
@@ -145,6 +148,16 @@ export default function Navbar() {
                     </Typography>
                 </Box>
                 <Divider />
+                <MenuItem
+                    component={RouterLink}
+                    to="/profile"
+                    onClick={() => setAnchor(null)}
+                >
+                    <ListItemIcon>
+                        <PersonIcon fontSize="small" />
+                    </ListItemIcon>
+                    Profile
+                </MenuItem>
                 <MenuItem onClick={signOut}>
                     <ListItemIcon>
                         <LogoutIcon fontSize="small" />

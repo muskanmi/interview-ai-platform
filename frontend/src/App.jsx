@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import UploadResume from "./pages/UploadResume";
+import Home from "./pages/Home.jsx";
+import Progress from "./pages/Progress.jsx";
+import Profile from "./pages/Profile.jsx";
 import ResumeAnalysis from "./pages/ResumeAnalysis";
 import InterviewRoom from "./pages/InterviewRoom";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -40,11 +43,10 @@ function ProtectedRoutes() {
         <Navbar />
         <Routes>
           <Route path="/interviews" element={<MyInterviews />} />
-          <Route
-              path="/"
-              element={<UploadResume
-              />}
-          />
+          <Route path="/" element={<Home />} />
+          <Route path="/upload" element={<UploadResume />} />
+          <Route path="/progress" element={<Progress />} />
+          <Route path="/profile" element={<Profile />} />
 
           <Route
               path="/analysis/:resumeId"
