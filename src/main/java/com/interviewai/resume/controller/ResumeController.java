@@ -56,4 +56,14 @@ public class ResumeController {
 
         return ResponseEntity.ok(resumeService.analyzeJobMatch(user.id(), id, request.jobDescription()));
     }
+
+    /** Deletes a resume together with the interviews that were created from it. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteResume(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable Long id) {
+
+        resumeService.deleteResume(user.id(), id);
+        return ResponseEntity.noContent().build();
+    }
 }

@@ -26,4 +26,9 @@ public interface InterviewAnswerRepository
     @Query("select a.sessionId, avg(a.score) from InterviewAnswer a "
             + "where a.sessionId in :sessionIds group by a.sessionId")
     List<Object[]> averageScoresBySession(@Param("sessionIds") Collection<Long> sessionIds);
+
+    /** One row per answer: [sessionId, topic, score, answeredAt]. */
+    @Query("select a.sessionId, q.topic, a.score, a.answeredAt from InterviewAnswer a, InterviewQuestion q "
+            + "where a.questionId = q.id and a.sessionId in :sessionIds")
+    List<Object[]> topicScoreRows(@Param("sessionIds") Collection<Long> sessionIds);
 }

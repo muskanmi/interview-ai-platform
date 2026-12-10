@@ -120,4 +120,46 @@ class AuthFlowIntegrationTest {
         mvc.perform(delete("/api/interviews/" + session.getId()).header("Authorization", "Bearer " + owner))
                 .andExpect(status().isNoContent());
     }
+
+    @Test
+    void profileUpdatePasswordChangeStatsAndAccountDeletion() throws Exception {
+        String email = "acct-" + UUID.randomUUID() + "@example.com";
+        String token = register(email);
+        String auth = "Bearer " + token;
+
+        mvc.perform(put("/api/auth/me").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"New Name\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("New Name"));
+
+        mvc.perform(get("/api/stats").header("Authorization", auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalInterviews").value(0))
+                .andExpect(jsonPath("$.badges", hasSize(8)));
+
+        mvc.perform(post("/api/auth/change-password").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"nope-nope\",\"newPassword\":\"another-pass1\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/auth/change-password").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"another-pass1\"}"))
+                .andExpect(status().isNoContent());
+
+        String newLogin = mapper.writeValueAsString(java.util.Map.of("email", email, "password", "another-pass1"));
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(newLogin))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/api/auth/me").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"wrong-pass\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(delete("/api/auth/me").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"another-pass1\"}"))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(newLogin))
+                .andExpect(status().isUnauthorized());
+    }
 }

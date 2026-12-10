@@ -475,8 +475,22 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     public void deleteInterview(Long userId, Long sessionId) {
+        deleteSessionData(requireSession(userId, sessionId));
+    }
 
-        InterviewSession session = requireSession(userId, sessionId);
+    @Override
+    public void deleteInterviewsForResume(Long userId, Long resumeId) {
+        sessionRepository.findByResumeIdAndUserId(resumeId, userId).forEach(this::deleteSessionData);
+    }
+
+    @Override
+    public void deleteAllInterviews(Long userId) {
+        sessionRepository.findByUserIdOrderByStartedAtDesc(userId).forEach(this::deleteSessionData);
+    }
+
+    private void deleteSessionData(InterviewSession session) {
+
+        Long sessionId = session.getId();
 
         transactionTemplate.executeWithoutResult(status -> {
             reportRepository.deleteBySessionId(sessionId);

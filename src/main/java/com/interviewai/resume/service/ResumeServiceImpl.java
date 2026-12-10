@@ -5,6 +5,7 @@ import com.interviewai.ai.dto.ResumeAnalysisDTO;
 import com.interviewai.ai.service.ResumeAiService;
 import com.interviewai.common.error.BadRequestException;
 import com.interviewai.common.error.ResourceNotFoundException;
+import com.interviewai.interview.service.InterviewService;
 import com.interviewai.resume.dto.ResumeParsedDto;
 import com.interviewai.resume.dto.ResumeSummaryDTO;
 import com.interviewai.resume.entity.Resume;
@@ -34,15 +35,32 @@ public class ResumeServiceImpl implements ResumeService {
     private final ResumeRepository resumeRepository;
     private final ResumeParserService resumeParserService;
     private final ResumeAiService resumeAiService;
+    private final InterviewService interviewService;
 
     public ResumeServiceImpl(
             ResumeRepository resumeRepository,
             ResumeParserService resumeParserService,
-            ResumeAiService resumeAiService) {
+            ResumeAiService resumeAiService,
+            InterviewService interviewService) {
 
         this.resumeRepository = resumeRepository;
         this.resumeParserService = resumeParserService;
         this.resumeAiService = resumeAiService;
+        this.interviewService = interviewService;
+    }
+
+    @Override
+    public void deleteResume(Long userId, Long id) {
+        Resume resume = resumeRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
+
+        interviewService.deleteInterviewsForResume(userId, id);
+        resumeRepository.delete(resume);
+    }
+
+    @Override
+    public void deleteAllResumes(Long userId) {
+        resumeRepository.deleteAll(resumeRepository.findByUserIdOrderByUploadedAtDesc(userId));
     }
 
     @Override

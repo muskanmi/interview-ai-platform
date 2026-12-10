@@ -17,4 +17,9 @@ public interface ResumeService {
     JobMatchDTO analyzeJobMatch(Long userId, Long id, String jobDescription);
 
     List<ResumeSummaryDTO> listResumes(Long userId);
+
+    /** Deletes the resume and every interview that was based on it. */
+    void deleteResume(Long userId, Long id);
+
+    void deleteAllResumes(Long userId);
 }

@@ -33,4 +33,10 @@ public interface InterviewService {
     List<InterviewSummaryDTO> listInterviews(Long userId);
 
     void deleteInterview(Long userId, Long sessionId);
+
+    /** Removes every interview built on one resume (used when the resume is deleted). */
+    void deleteInterviewsForResume(Long userId, Long resumeId);
+
+    /** Removes all of a user's interviews (used when the account is deleted). */
+    void deleteAllInterviews(Long userId);
 }

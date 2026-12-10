@@ -13,4 +13,6 @@ public interface InterviewSessionRepository extends JpaRepository<InterviewSessi
     Optional<InterviewSession> findByIdAndUserId(Long id, Long userId);
 
     List<InterviewSession> findByUserIdOrderByStartedAtDesc(Long userId);
+
+    List<InterviewSession> findByResumeIdAndUserId(Long resumeId, Long userId);
 }
