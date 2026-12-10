@@ -1,46 +1,157 @@
-import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { AppBar, Button, Stack, Toolbar, Typography } from "@mui/material";
+import { useState } from "react";
+import { Link as RouterLink, NavLink, useNavigate } from "react-router-dom";
+import {
+    AppBar,
+    Avatar,
+    Box,
+    Button,
+    Divider,
+    IconButton,
+    ListItemIcon,
+    Menu,
+    MenuItem,
+    Stack,
+    Toolbar,
+    Tooltip,
+    Typography,
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import HistoryIcon from "@mui/icons-material/History";
+import LightModeIcon from "@mui/icons-material/LightMode";
+import LogoutIcon from "@mui/icons-material/Logout";
+import MenuIcon from "@mui/icons-material/Menu";
+import PsychologyIcon from "@mui/icons-material/Psychology";
 
 import { useAuth } from "../auth/AuthContext";
+import useColorMode from "../useColorMode";
+
+const LINKS = [
+    { to: "/", label: "New interview", icon: <AddIcon fontSize="small" />, end: true },
+    { to: "/interviews", label: "My interviews", icon: <HistoryIcon fontSize="small" /> },
+];
+
+export function Logo() {
+    return (
+        <Stack direction="row" spacing={1.2} sx={{ alignItems: "center" }}>
+            <Box
+                sx={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: 2,
+                    display: "grid",
+                    placeItems: "center",
+                    color: "white",
+                    background: "linear-gradient(135deg,#6366f1,#06b6d4)",
+                }}
+            >
+                <PsychologyIcon fontSize="small" />
+            </Box>
+            <Typography sx={{ fontWeight: 800, letterSpacing: "-0.02em", fontSize: 19 }}>
+                InterviewAI
+            </Typography>
+        </Stack>
+    );
+}
 
 export default function Navbar() {
     const { user, logout } = useAuth();
+    const { mode, toggle } = useColorMode();
     const navigate = useNavigate();
+    const [anchor, setAnchor] = useState(null);
+    const [mobileAnchor, setMobileAnchor] = useState(null);
 
     const signOut = () => {
+        setAnchor(null);
         logout();
         navigate("/login", { replace: true });
     };
 
-    return (
-        <AppBar position="static" elevation={0} sx={{ bgcolor: "#020617" }}>
-            <Toolbar>
-                <Typography
-                    variant="h6"
-                    component={RouterLink}
-                    to="/"
-                    sx={{ flexGrow: 1, color: "inherit", textDecoration: "none", fontWeight: 800 }}
-                >
-                    AI Mock Interview
-                </Typography>
+    const initials = (user?.name || "?")
+        .split(" ")
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
 
-                <Stack direction="row" spacing={1} alignItems="center">
-                    <Button color="inherit" component={RouterLink} to="/">
-                        New interview
-                    </Button>
-                    <Button color="inherit" component={RouterLink} to="/interviews">
-                        My interviews
-                    </Button>
-                    {user && (
-                        <Typography variant="body2" sx={{ display: { xs: "none", md: "block" }, opacity: 0.8 }}>
-                            {user.name}
-                        </Typography>
-                    )}
-                    <Button color="inherit" variant="outlined" size="small" onClick={signOut}>
-                        Sign out
-                    </Button>
+    return (
+        <AppBar
+            position="sticky"
+            elevation={0}
+            color="inherit"
+            sx={{ bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}
+        >
+            <Toolbar sx={{ gap: 2 }}>
+                <Box component={RouterLink} to="/" sx={{ color: "inherit", textDecoration: "none", flexGrow: { xs: 1, md: 0 } }}>
+                    <Logo />
+                </Box>
+
+                <Stack direction="row" spacing={0.5} sx={{ ml: 3, flexGrow: 1, display: { xs: "none", md: "flex" } }}>
+                    {LINKS.map((link) => (
+                        <Button
+                            key={link.to}
+                            component={NavLink}
+                            to={link.to}
+                            end={link.end}
+                            color="inherit"
+                            startIcon={link.icon}
+                            sx={{ "&.active": { bgcolor: "action.selected", color: "primary.main" } }}
+                        >
+                            {link.label}
+                        </Button>
+                    ))}
                 </Stack>
+
+                <Tooltip title={mode === "dark" ? "Light mode" : "Dark mode"}>
+                    <IconButton onClick={toggle} aria-label="Toggle colour mode">
+                        {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
+                    </IconButton>
+                </Tooltip>
+
+                <IconButton
+                    sx={{ display: { xs: "inline-flex", md: "none" } }}
+                    onClick={(event) => setMobileAnchor(event.currentTarget)}
+                    aria-label="Open menu"
+                >
+                    <MenuIcon />
+                </IconButton>
+
+                <IconButton onClick={(event) => setAnchor(event.currentTarget)} aria-label="Account menu" sx={{ p: 0.5 }}>
+                    <Avatar sx={{ width: 34, height: 34, bgcolor: "primary.main", fontSize: 14, fontWeight: 700 }}>
+                        {initials}
+                    </Avatar>
+                </IconButton>
             </Toolbar>
+
+            <Menu anchorEl={mobileAnchor} open={Boolean(mobileAnchor)} onClose={() => setMobileAnchor(null)}>
+                {LINKS.map((link) => (
+                    <MenuItem
+                        key={link.to}
+                        component={RouterLink}
+                        to={link.to}
+                        onClick={() => setMobileAnchor(null)}
+                    >
+                        <ListItemIcon>{link.icon}</ListItemIcon>
+                        {link.label}
+                    </MenuItem>
+                ))}
+            </Menu>
+
+            <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+                <Box sx={{ px: 2, py: 1 }}>
+                    <Typography sx={{ fontWeight: 700 }}>{user?.name}</Typography>
+                    <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                        {user?.email}
+                    </Typography>
+                </Box>
+                <Divider />
+                <MenuItem onClick={signOut}>
+                    <ListItemIcon>
+                        <LogoutIcon fontSize="small" />
+                    </ListItemIcon>
+                    Sign out
+                </MenuItem>
+            </Menu>
         </AppBar>
     );
 }

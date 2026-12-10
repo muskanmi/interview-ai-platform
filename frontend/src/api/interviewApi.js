@@ -61,7 +61,7 @@ API.interceptors.response.use(
 export const errorMessage = (error, fallback = "Something went wrong. Please try again.") =>
     error?.response?.data?.message || (error?.response ? fallback : "Cannot reach the server.");
 
-export const uploadResumeApi = async (file) => {
+export const uploadResumeApi = async (file, onProgress) => {
     const formData = new FormData();
 
     formData.append("file", file);
@@ -69,6 +69,11 @@ export const uploadResumeApi = async (file) => {
     return API.post("/api/resumes/upload", formData, {
         headers: {
             "Content-Type": "multipart/form-data",
+        },
+        onUploadProgress: (event) => {
+            if (onProgress && event.total) {
+                onProgress(Math.round((event.loaded / event.total) * 100));
+            }
         },
     });
 };

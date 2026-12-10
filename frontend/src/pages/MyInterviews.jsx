@@ -4,7 +4,7 @@ import { Alert, Button, Chip, Stack, Typography } from "@mui/material";
 
 import interviewApi, { errorMessage } from "../api/interviewApi";
 import TrendChart from "../components/TrendChart";
-import { Card, Loadable, PageShell } from "../components/ui";
+import { Card, Loadable, PageHeader, PageShell } from "../components/ui";
 import useFetch from "../hooks/useFetch";
 import { scoreHex } from "../utils/score";
 
@@ -46,9 +46,15 @@ export default function MyInterviews() {
         <PageShell maxWidth="md">
             <Loadable loading={loading} error={error} onRetry={reload}>
                 <Stack spacing={3}>
-                    <Typography variant="h4" fontWeight={800} color="white">
-                        My interviews
-                    </Typography>
+                    <PageHeader
+                        title="My interviews"
+                        subtitle="Everything you have practised, with your score trend."
+                        actions={
+                            <Button variant="contained" component={RouterLink} to="/">
+                                New interview
+                            </Button>
+                        }
+                    />
 
                     {actionError && <Alert severity="error">{actionError}</Alert>}
 
@@ -69,10 +75,10 @@ export default function MyInterviews() {
 
                     {interviews.map((item) => (
                         <Card key={item.id}>
-                            <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={2}>
+                            <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between" }}>
                                 <div>
-                                    <Typography fontWeight={700}>{item.targetRole || item.resumeName || `Interview #${item.id}`}</Typography>
-                                    <Typography variant="body2" color="text.secondary">
+                                    <Typography sx={{ fontWeight: 700 }}>{item.targetRole || item.resumeName || `Interview #${item.id}`}</Typography>
+                                    <Typography variant="body2" sx={{ color: "text.secondary" }}>
                                         {formatDate(item.startedAt)} - {item.answeredQuestions}/{item.totalQuestions} answered
                                     </Typography>
                                     <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
@@ -82,7 +88,7 @@ export default function MyInterviews() {
                                     </Stack>
                                 </div>
 
-                                <Stack direction="row" spacing={1} alignItems="center">
+                                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                                     {item.averageScore != null && (
                                         <Chip label={`${item.averageScore}/10`} sx={{ bgcolor: scoreHex(item.averageScore), color: "white", fontWeight: 700 }} />
                                     )}

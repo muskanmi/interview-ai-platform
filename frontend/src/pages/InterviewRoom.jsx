@@ -18,6 +18,7 @@ import StopIcon from "@mui/icons-material/Stop";
 
 import interviewApi, { errorMessage } from "../api/interviewApi";
 import EvaluationCard from "../components/EvaluationCard";
+import { PageShell } from "../components/ui";
 
 const formatTime = (seconds) =>
     `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
@@ -191,7 +192,7 @@ export default function InterviewRoom() {
 
     if (loading) {
         return (
-            <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>
+            <Box sx={{ minHeight: "60vh", display: "grid", placeItems: "center" }}>
                 <CircularProgress />
             </Box>
         );
@@ -201,16 +202,16 @@ export default function InterviewRoom() {
     const progress = question ? ((question.questionNumber - (evaluation ? 0 : 1)) / question.totalQuestions) * 100 : 100;
 
     return (
-        <Box sx={{ minHeight: "100vh", background: "linear-gradient(135deg,#0f172a,#312e81)", p: { xs: 2, md: 5 } }}>
-            <Box sx={{ maxWidth: 900, mx: "auto" }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2, color: "white" }}>
-                    <Typography variant="h5" fontWeight={800}>
+        <PageShell maxWidth="md">
+            <Box>
+                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800 }}>
                         {finished ? "Interview complete" : `Question ${question?.questionNumber} of ${question?.totalQuestions}`}
                     </Typography>
 
-                    <Stack direction="row" spacing={1} alignItems="center">
-                        {!finished && <Chip label={formatTime(elapsed)} sx={{ bgcolor: "white" }} />}
-                        <Button color="inherit" variant="outlined" onClick={finish} disabled={busy}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                        {!finished && <Chip label={formatTime(elapsed)} variant="outlined" />}
+                        <Button color="inherit" variant="outlined" size="small" onClick={finish} disabled={busy}>
                             End interview
                         </Button>
                     </Stack>
@@ -225,7 +226,7 @@ export default function InterviewRoom() {
                 )}
 
                 {finished && (
-                    <Paper sx={{ p: 4, borderRadius: 4, textAlign: "center" }}>
+                    <Paper variant="outlined" sx={{ p: 4, borderRadius: 4, textAlign: "center" }}>
                         <Typography variant="h6" gutterBottom>
                             You have answered every question.
                         </Typography>
@@ -237,19 +238,19 @@ export default function InterviewRoom() {
 
                 {!finished && question && (
                     <Stack spacing={3}>
-                        <Paper sx={{ p: 4, borderRadius: 4 }}>
+                        <Paper variant="outlined" sx={{ p: 4, borderRadius: 4 }}>
                             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
                                 {question.topic && <Chip size="small" label={question.topic} />}
                                 {question.difficulty && <Chip size="small" variant="outlined" label={question.difficulty} />}
                             </Stack>
 
-                            <Typography variant="h5" fontWeight={700}>
+                            <Typography variant="h5" sx={{ fontWeight: 700 }}>
                                 {question.question}
                             </Typography>
                         </Paper>
 
                         {!evaluation && (
-                            <Paper sx={{ p: 3, borderRadius: 4 }}>
+                            <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
                                 <TextField
                                     fullWidth
                                     multiline
@@ -285,7 +286,7 @@ export default function InterviewRoom() {
 
                         {evaluation && !followup && (
                             <Stack direction="row" spacing={2}>
-                                <Button variant="outlined" sx={{ bgcolor: "white" }} onClick={askFollowup} disabled={busy}>
+                                <Button variant="outlined" onClick={askFollowup} disabled={busy}>
                                     {busy ? "Thinking..." : "Ask me a follow-up"}
                                 </Button>
 
@@ -302,9 +303,9 @@ export default function InterviewRoom() {
                         )}
 
                         {followup && (
-                            <Paper sx={{ p: 3, borderRadius: 4 }}>
+                            <Paper variant="outlined" sx={{ p: 3, borderRadius: 4 }}>
                                 <Typography variant="overline">Follow-up</Typography>
-                                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
                                     {followup.question}
                                 </Typography>
 
@@ -348,6 +349,6 @@ export default function InterviewRoom() {
                     </Stack>
                 )}
             </Box>
-        </Box>
+        </PageShell>
     );
 }

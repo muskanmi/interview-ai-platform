@@ -4,8 +4,6 @@ import {
     Alert,
     Box,
     Button,
-    Card,
-    CardContent,
     Chip,
     LinearProgress,
     MenuItem,
@@ -16,6 +14,7 @@ import {
 } from "@mui/material";
 
 import interviewApi, { errorMessage } from "../api/interviewApi";
+import { Card, PageHeader, PageShell } from "../components/ui";
 
 const TYPES = [
     { value: "MIXED", label: "Mixed" },
@@ -34,10 +33,10 @@ function KeywordList({ title, items, color }) {
 
     return (
         <Box sx={{ mt: 1 }}>
-            <Typography variant="body2" fontWeight={700}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
                 {title}
             </Typography>
-            <Stack direction="row" flexWrap="wrap" gap={0.5} sx={{ mt: 0.5 }}>
+            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
                 {items.map((item) => (
                     <Chip key={item} size="small" label={item} color={color} variant="outlined" />
                 ))}
@@ -105,26 +104,13 @@ export default function InterviewConfigure() {
     const hasJd = form.jobDescription.trim().length >= 30;
 
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background: "linear-gradient(135deg,#0f172a,#312e81)",
-                display: "grid",
-                placeItems: "center",
-                p: { xs: 2, md: 4 },
-            }}
-        >
-            <Card sx={{ width: "100%", maxWidth: 860, borderRadius: 5 }} elevation={12}>
-                <CardContent sx={{ p: { xs: 3, md: 5 } }}>
-                    <Typography variant="h4" fontWeight={800} gutterBottom>
-                        Set up your interview
-                    </Typography>
+        <PageShell maxWidth="md">
+            <PageHeader
+                title="Set up your interview"
+                subtitle="Questions are generated from your resume and tuned to the role you choose. Paste a job description to make them specific to that job."
+            />
 
-                    <Typography color="text.secondary" sx={{ mb: 3 }}>
-                        Questions are generated from your resume and tuned to the role you choose. Paste a job
-                        description to make them specific to that job.
-                    </Typography>
-
+            <Card>
                     <Stack spacing={3}>
                         {error && <Alert severity="error">{error}</Alert>}
 
@@ -192,9 +178,9 @@ export default function InterviewConfigure() {
 
                                 {match && (
                                     <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: "action.hover" }}>
-                                        <Stack direction="row" justifyContent="space-between">
-                                            <Typography fontWeight={700}>Match score</Typography>
-                                            <Typography fontWeight={800}>{match.matchScore}%</Typography>
+                                        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                                            <Typography sx={{ fontWeight: 700 }}>Match score</Typography>
+                                            <Typography sx={{ fontWeight: 800 }}>{match.matchScore}%</Typography>
                                         </Stack>
                                         <LinearProgress
                                             variant="determinate"
@@ -215,8 +201,7 @@ export default function InterviewConfigure() {
                             {busy === "start" ? "Preparing your questions..." : "Start interview"}
                         </Button>
                     </Stack>
-                </CardContent>
             </Card>
-        </Box>
+        </PageShell>
     );
 }

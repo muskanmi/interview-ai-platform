@@ -1,20 +1,47 @@
 import { scoreHex } from "../utils/score";
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, Typography } from "@mui/material";
 
-/** Dark gradient page background with a centred container. */
+/** Page background with a soft glow and a centred container. */
 export function PageShell({ children, maxWidth = "lg" }) {
     return (
-        <Box sx={{ minHeight: "calc(100vh - 64px)", background: "linear-gradient(135deg,#0f172a,#312e81)", py: 4 }}>
+        <Box
+            sx={{
+                minHeight: "calc(100vh - 65px)",
+                py: { xs: 3, md: 5 },
+                background: (theme) =>
+                    theme.palette.mode === "dark"
+                        ? "radial-gradient(900px 420px at 50% -120px, rgba(129,140,248,0.20), transparent)"
+                        : "radial-gradient(900px 420px at 50% -120px, rgba(79,70,229,0.10), transparent)",
+            }}
+        >
             <Container maxWidth={maxWidth}>{children}</Container>
         </Box>
     );
 }
 
+export function PageHeader({ title, subtitle, actions }) {
+    return (
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", sm: "center" }, mb: 3 }}>
+            <Box>
+                <Typography variant="h4" component="h1">
+                    {title}
+                </Typography>
+                {subtitle && (
+                    <Typography sx={{ color: "text.secondary", mt: 0.5 }}>
+                        {subtitle}
+                    </Typography>
+                )}
+            </Box>
+            {actions && <Stack direction="row" spacing={1}>{actions}</Stack>}
+        </Stack>
+    );
+}
+
 export function Card({ title, children, sx }) {
     return (
-        <Paper sx={{ p: 3, borderRadius: 4, ...sx }}>
+        <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, borderRadius: 4, ...sx }}>
             {title && (
-                <Typography variant="h6" fontWeight={700} gutterBottom>
+                <Typography variant="h6" gutterBottom>
                     {title}
                 </Typography>
             )}
@@ -28,7 +55,7 @@ export function Loadable({ loading, error, onRetry, children }) {
     if (loading) {
         return (
             <Box sx={{ minHeight: "50vh", display: "grid", placeItems: "center" }}>
-                <CircularProgress sx={{ color: "white" }} />
+                <CircularProgress />
             </Box>
         );
     }
@@ -54,7 +81,7 @@ export function ScoreRing({ value, max = 10, size = 160, label }) {
     return (
         <Box sx={{ position: "relative", width: size, height: size }}>
             <svg width={size} height={size} role="img" aria-label={`Score ${value} out of ${max}`}>
-                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#e5e7eb" strokeWidth="12" />
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="12" />
                 <circle
                     cx={size / 2}
                     cy={size / 2}
@@ -68,11 +95,11 @@ export function ScoreRing({ value, max = 10, size = 160, label }) {
                 />
             </svg>
             <Stack sx={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center" }}>
-                <Typography variant="h4" fontWeight={800}>
+                <Typography variant="h4" sx={{ fontWeight: 800 }}>
                     {value ?? "-"}
                 </Typography>
                 {label && (
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" sx={{ color: "text.secondary" }}>
                         {label}
                     </Typography>
                 )}
@@ -84,22 +111,22 @@ export function ScoreRing({ value, max = 10, size = 160, label }) {
 /** Horizontal bars, one per skill/topic, scored out of 10. */
 export function SkillBars({ skills }) {
     if (!skills?.length) {
-        return <Typography color="text.secondary">No topic data yet.</Typography>;
+        return <Typography sx={{ color: "text.secondary" }}>No topic data yet.</Typography>;
     }
 
     return (
         <Stack spacing={1.5}>
             {skills.map((skill) => (
                 <Box key={skill.skill}>
-                    <Stack direction="row" justifyContent="space-between">
+                    <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                         <Typography variant="body2">
                             {skill.skill} <span style={{ opacity: 0.6 }}>({skill.questionCount})</span>
                         </Typography>
-                        <Typography variant="body2" fontWeight={700}>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
                             {skill.averageScore}/10
                         </Typography>
                     </Stack>
-                    <Box sx={{ height: 10, borderRadius: 5, bgcolor: "#e5e7eb", overflow: "hidden" }}>
+                    <Box sx={{ height: 10, borderRadius: 5, bgcolor: "action.hover", overflow: "hidden" }}>
                         <Box sx={{ height: "100%", width: `${skill.averageScore * 10}%`, bgcolor: scoreHex(skill.averageScore) }} />
                     </Box>
                 </Box>
@@ -110,7 +137,7 @@ export function SkillBars({ skills }) {
 
 export function BulletList({ items, empty = "Nothing to show." }) {
     if (!items?.length) {
-        return <Typography color="text.secondary">{empty}</Typography>;
+        return <Typography sx={{ color: "text.secondary" }}>{empty}</Typography>;
     }
 
     return (

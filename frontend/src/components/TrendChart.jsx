@@ -20,8 +20,8 @@ export default function TrendChart({ points }) {
         <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" aria-label="Score trend across your interviews">
             {[0, 5, 10].map((tick) => (
                 <g key={tick}>
-                    <line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} stroke="#e5e7eb" />
-                    <text x={pad.left - 6} y={y(tick) + 4} fontSize="11" textAnchor="end" fill="#6b7280">
+                    <line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} stroke="currentColor" strokeOpacity="0.15" />
+                    <text x={pad.left - 6} y={y(tick) + 4} fontSize="11" textAnchor="end" fill="currentColor" fillOpacity="0.6">
                         {tick}
                     </text>
                 </g>
@@ -34,7 +34,7 @@ export default function TrendChart({ points }) {
                     <circle cx={x(index)} cy={y(point.score)} r="5" fill={scoreHex(point.score)} stroke="white" strokeWidth="2">
                         <title>{`${point.label}: ${point.score}/10`}</title>
                     </circle>
-                    <text x={x(index)} y={height - 8} fontSize="11" textAnchor="middle" fill="#6b7280">
+                    <text x={x(index)} y={height - 8} fontSize="11" textAnchor="middle" fill="currentColor" fillOpacity="0.6">
                         {point.label}
                     </text>
                 </g>

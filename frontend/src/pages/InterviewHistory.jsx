@@ -3,7 +3,7 @@ import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 
 import { scoreHex } from "../utils/score";
 import useFetch from "../hooks/useFetch";
-import { BulletList, Card, Loadable, PageShell } from "../components/ui";
+import { BulletList, Card, Loadable, PageHeader, PageShell } from "../components/ui";
 
 /** Every question with the candidate's answer, scores, feedback and the model answer. */
 export default function InterviewHistory() {
@@ -14,21 +14,22 @@ export default function InterviewHistory() {
         <PageShell maxWidth="md">
             <Loadable loading={loading} error={error} onRetry={reload}>
                 <Stack spacing={3}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                        <Typography variant="h4" fontWeight={800} color="white">
-                            Your answers
-                        </Typography>
-                        <Button variant="outlined" sx={{ bgcolor: "white" }} component={RouterLink} to={`/dashboard/${sessionId}`}>
-                            Back to results
-                        </Button>
-                    </Stack>
+                    <PageHeader
+                        title="Your answers"
+                        subtitle="Every question with your answer, scores and the model answer."
+                        actions={
+                            <Button variant="outlined" component={RouterLink} to={`/dashboard/${sessionId}`}>
+                                Back to results
+                            </Button>
+                        }
+                    />
 
                     {(data ?? []).length === 0 && <Card>No answers have been submitted yet.</Card>}
 
                     {(data ?? []).map((item) => (
                         <Card key={item.questionNumber}>
-                            <Stack direction="row" justifyContent="space-between" spacing={2}>
-                                <Typography fontWeight={700}>
+                            <Stack direction="row" spacing={2} sx={{ justifyContent: "space-between" }}>
+                                <Typography sx={{ fontWeight: 700 }}>
                                     {item.questionNumber}. {item.question}
                                 </Typography>
                                 <Chip label={`${item.score}/10`} sx={{ bgcolor: scoreHex(item.score), color: "white", fontWeight: 700 }} />
@@ -51,7 +52,7 @@ export default function InterviewHistory() {
 
                             {item.idealAnswer && (
                                 <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: "action.hover" }}>
-                                    <Typography fontWeight={700} gutterBottom>
+                                    <Typography gutterBottom sx={{ fontWeight: 700 }}>
                                         Model answer
                                     </Typography>
                                     <Typography variant="body2">{item.idealAnswer}</Typography>
@@ -61,10 +62,10 @@ export default function InterviewHistory() {
                             {item.followupQuestion && (
                                 <Box sx={{ mt: 2, pl: 2, borderLeft: "3px solid #6366f1" }}>
                                     <Typography variant="overline">Follow-up</Typography>
-                                    <Typography fontWeight={600}>{item.followupQuestion}</Typography>
+                                    <Typography sx={{ fontWeight: 600 }}>{item.followupQuestion}</Typography>
                                     {item.followupAnswer && <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.followupAnswer}</Typography>}
                                     {item.followupScore != null && (
-                                        <Typography variant="body2" color="text.secondary">
+                                        <Typography variant="body2" sx={{ color: "text.secondary" }}>
                                             Score {item.followupScore}/10 - {item.followupFeedback}
                                         </Typography>
                                     )}

@@ -10,11 +10,11 @@ const scoreColor = (score) => {
 function Criterion({ label, value }) {
     return (
         <Box sx={{ flex: 1, minWidth: 140 }}>
-            <Stack direction="row" justifyContent="space-between">
-                <Typography variant="body2" color="text.secondary">
+            <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
                     {label}
                 </Typography>
-                <Typography variant="body2" fontWeight={700}>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     {value}/10
                 </Typography>
             </Stack>
@@ -34,8 +34,8 @@ export default function EvaluationCard({ evaluation }) {
 
     return (
         <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
-            <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
-                <Typography variant="h6" fontWeight={700}>
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center", mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
                     Evaluation
                 </Typography>
                 <Chip label={`${evaluation.score}/10`} color={scoreColor(evaluation.score)} />
@@ -51,7 +51,7 @@ export default function EvaluationCard({ evaluation }) {
 
             {improvements.length > 0 && (
                 <Box sx={{ mb: 2 }}>
-                    <Typography fontWeight={700}>How to improve</Typography>
+                    <Typography sx={{ fontWeight: 700 }}>How to improve</Typography>
                     <ul style={{ margin: "4px 0 0", paddingLeft: 20 }}>
                         {improvements.map((item) => (
                             <li key={item}>{item}</li>
@@ -62,7 +62,7 @@ export default function EvaluationCard({ evaluation }) {
 
             {evaluation.idealAnswer && (
                 <Box sx={{ p: 2, borderRadius: 2, bgcolor: "action.hover" }}>
-                    <Typography fontWeight={700} gutterBottom>
+                    <Typography gutterBottom sx={{ fontWeight: 700 }}>
                         A strong answer would look like
                     </Typography>
                     <Typography variant="body2">{evaluation.idealAnswer}</Typography>

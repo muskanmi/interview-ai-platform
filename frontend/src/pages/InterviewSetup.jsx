@@ -1,269 +1,76 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-import {
-    Box,
-    Button,
-    Card,
-    CardContent,
-    Typography,
-    Stack,
-    Chip,
-} from "@mui/material";
-
-import VideocamIcon from "@mui/icons-material/Videocam";
-import MicIcon from "@mui/icons-material/Mic";
+import Webcam from "react-webcam";
+import { Alert, Box, Button, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 
-function InterviewSetup() {
+import { Card, PageHeader, PageShell } from "../components/ui";
 
-    const navigate = useNavigate();
+const TIPS = [
+    "Answer out loud first, then type or dictate it - it is closer to a real interview.",
+    "Use real examples: what you did, how, and the result.",
+    "There is no time limit, but the timer shows how long you take.",
+    "After each answer you get scores, improvements and a model answer.",
+    "Ask for a follow-up on any question to go deeper.",
+];
 
+/** Short briefing before the first question, with an optional camera check. */
+export default function InterviewSetup() {
     const { sessionId } = useParams();
-
-    const videoRef = useRef(null);
-
-    const [cameraReady, setCameraReady] =
-        useState(false);
-
-    const [micReady, setMicReady] =
-        useState(false);
-
-    const [stream, setStream] =
-        useState(null);
-
-
-    const initializeCamera = async () => {
-
-        try {
-
-            const mediaStream =
-                await navigator.mediaDevices.getUserMedia({
-                    video: true,
-                    audio: true,
-                });
-
-            if (videoRef.current) {
-
-                videoRef.current.srcObject =
-                    mediaStream;
-
-            }
-
-            setStream(mediaStream);
-
-            setCameraReady(true);
-
-            setMicReady(true);
-
-        } catch (error) {
-
-            console.error(error);
-
-        }
-
-    };
-
-    useEffect(() => {
-
-        initializeCamera();
-
-        return () => {
-
-            if (stream) {
-
-                stream
-                    .getTracks()
-                    .forEach(track =>
-                        track.stop()
-                    );
-
-            }
-
-        };
-
-    }, []);
-
-    const startInterview = () => {
-
-        navigate(
-            `/interview/${sessionId}`
-        );
-
-    };
+    const navigate = useNavigate();
+    const [camera, setCamera] = useState(false);
+    const [cameraError, setCameraError] = useState("");
 
     return (
-        <Box
-            sx={{
-                minHeight: "100vh",
-                background:
-                    "linear-gradient(135deg,#0f172a,#312e81)",
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-                p: 4,
-            }}
-        >
-            <Card
-                elevation={15}
-                sx={{
-                    width: "100%",
-                    maxWidth: 1200,
-                    borderRadius: 6,
-                    overflow: "hidden",
-                }}
-            >
-                <CardContent
-                    sx={{
-                        p: 5,
-                    }}
-                >
-                    <Typography
-                        variant="h3"
-                        fontWeight={800}
-                        textAlign="center"
-                        gutterBottom
-                    >
-                        AI Interview Setup
-                    </Typography>
+        <PageShell maxWidth="md">
+            <PageHeader title="Your interview is ready" subtitle="A quick briefing, then we begin." />
 
-                    <Typography
-                        variant="h6"
-                        color="text.secondary"
-                        textAlign="center"
-                        mb={4}
-                    >
-                        Verify your camera and microphone
-                        before starting the interview
-                    </Typography>
-
-                    <Box
-                        sx={{
-                            display: "flex",
-                            justifyContent: "center",
-                            mb: 4,
-                        }}
-                    >
-                        <video
-                            ref={videoRef}
-                            autoPlay
-                            muted
-                            playsInline
-                            style={{
-                                width: "100%",
-                                maxWidth: "800px",
-                                height: "450px",
-                                borderRadius: "20px",
-                                objectFit: "cover",
-                                background: "#000",
-                            }}
-                        />
-                    </Box>
-
-                    <Stack
-                        direction="row"
-                        spacing={2}
-                        justifyContent="center"
-                        mb={5}
-                    >
-                        <Chip
-                            icon={<VideocamIcon />}
-                            label={
-                                cameraReady
-                                    ? "Camera Ready"
-                                    : "Camera Not Detected"
-                            }
-                            color={
-                                cameraReady
-                                    ? "success"
-                                    : "error"
-                            }
-                        />
-
-                        <Chip
-                            icon={<MicIcon />}
-                            label={
-                                micReady
-                                    ? "Microphone Ready"
-                                    : "Microphone Not Detected"
-                            }
-                            color={
-                                micReady
-                                    ? "success"
-                                    : "error"
-                            }
-                        />
+            <Stack direction={{ xs: "column", md: "row" }} spacing={2.5} sx={{ alignItems: "stretch" }}>
+                <Card title="Before you start" sx={{ flex: 1 }}>
+                    <Stack spacing={1.5}>
+                        {TIPS.map((tip) => (
+                            <Stack key={tip} direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+                                <CheckCircleOutlinedIcon color="success" fontSize="small" sx={{ mt: 0.3 }} />
+                                <Typography variant="body2">{tip}</Typography>
+                            </Stack>
+                        ))}
                     </Stack>
+                </Card>
 
-                    <Box
-                        sx={{
-                            bgcolor: "#f8fafc",
-                            borderRadius: 4,
-                            p: 4,
-                            mb: 5,
-                        }}
-                    >
-                        <Typography
-                            variant="h5"
-                            fontWeight={700}
-                            gutterBottom
-                        >
-                            Interview Instructions
-                        </Typography>
+                <Card title="Camera check (optional)" sx={{ flex: 1 }}>
+                    <FormControlLabel
+                        control={<Switch checked={camera} onChange={(event) => setCamera(event.target.checked)} />}
+                        label="Show my camera preview"
+                    />
+                    <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 1 }}>
+                        The video stays in your browser and is never uploaded.
+                    </Typography>
 
-                        <Typography
-                            sx={{
-                                lineHeight: 2,
-                            }}
-                        >
-                            • Keep your camera turned on
-                            throughout the interview.
-                            <br />
-                            • Answer each question clearly.
-                            <br />
-                            • AI will evaluate your technical
-                            and communication skills.
-                            <br />
-                            • Ensure a quiet environment.
-                            <br />
-                            • The interview contains
-                            personalized questions based on
-                            your resume.
-                        </Typography>
-                    </Box>
+                    {cameraError && <Alert severity="warning">{cameraError}</Alert>}
 
-                    <Box
-                        display="flex"
-                        justifyContent="center"
-                    >
-                        <Button
-                            variant="contained"
-                            size="large"
-                            startIcon={
-                                <PlayArrowIcon />
-                            }
-                            disabled={
-                                !cameraReady ||
-                                !micReady
-                            }
-                            onClick={
-                                startInterview
-                            }
-                            sx={{
-                                px: 8,
-                                py: 2,
-                                fontSize: "1.1rem",
-                                fontWeight: 700,
-                                borderRadius: 4,
-                            }}
-                        >
-                            Start Interview
-                        </Button>
-                    </Box>
-                </CardContent>
-            </Card>
-        </Box>
+                    {camera && !cameraError && (
+                        <Box sx={{ borderRadius: 3, overflow: "hidden", bgcolor: "action.hover" }}>
+                            <Webcam
+                                audio={false}
+                                mirrored
+                                style={{ width: "100%", display: "block" }}
+                                onUserMediaError={() => setCameraError("We could not access your camera. You can still continue.")}
+                            />
+                        </Box>
+                    )}
+                </Card>
+            </Stack>
+
+            <Button
+                sx={{ mt: 3 }}
+                variant="contained"
+                size="large"
+                startIcon={<PlayArrowIcon />}
+                onClick={() => navigate(`/interview/${sessionId}`)}
+            >
+                Begin interview
+            </Button>
+        </PageShell>
     );
 }
-
-export default InterviewSetup;
