@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { Alert, Button, Chip, Stack, Typography } from "@mui/material";
 
-import interviewApi, { errorMessage } from "../api/interviewApi";
+import interviewApi, { errorMessage, retakeInterviewApi } from "../api/interviewApi";
 import TrendChart from "../components/TrendChart";
 import { Card, Loadable, PageHeader, PageShell } from "../components/ui";
 import useFetch from "../hooks/useFetch";
@@ -27,6 +27,16 @@ export default function MyInterviews() {
         .map((item, index) => ({ id: item.id, score: item.averageScore, label: `#${index + 1}` }));
 
     const open = (item) => navigate(item.completed ? `/dashboard/${item.id}` : `/interview/${item.id}`);
+
+    const retake = async (item) => {
+        try {
+            const response = await retakeInterviewApi(item.id);
+
+            navigate(`/setup/${response.data.id}`);
+        } catch (err) {
+            setActionError(errorMessage(err, "Could not start the interview."));
+        }
+    };
 
     const remove = async (item) => {
         if (!window.confirm("Delete this interview and all its answers?")) {
@@ -95,6 +105,9 @@ export default function MyInterviews() {
                                     <Button variant="contained" onClick={() => open(item)}>
                                         {item.completed ? "Results" : "Resume"}
                                     </Button>
+                                    {item.completed && (
+                                        <Button onClick={() => retake(item)}>Retake</Button>
+                                    )}
                                     <Button color="error" onClick={() => remove(item)}>
                                         Delete
                                     </Button>

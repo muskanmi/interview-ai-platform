@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import UploadResume from "./pages/UploadResume";
+import SharedReport from "./pages/SharedReport.jsx";
 import Home from "./pages/Home.jsx";
 import Progress from "./pages/Progress.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -28,6 +29,7 @@ function App() {
               <Routes>
                 <Route path="/login" element={<AuthPage mode="login" />} />
                 <Route path="/register" element={<AuthPage mode="register" />} />
+                <Route path="/shared/:token" element={<SharedReport />} />
                 <Route path="*" element={<ProtectedRoutes />} />
               </Routes>
             </AuthProvider>

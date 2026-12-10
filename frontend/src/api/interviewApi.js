@@ -86,4 +86,8 @@ export const changePasswordApi = (payload) => API.post("/api/auth/change-passwor
 export const deleteAccountApi = (password) => API.delete("/api/auth/me", { data: { password } });
 export const deleteResumeApi = (id) => API.delete(`/api/resumes/${id}`);
 
+export const retakeInterviewApi = (sessionId) => API.post(`/api/interviews/${sessionId}/retake`);
+export const shareReportApi = (sessionId) => API.post(`/api/interviews/${sessionId}/share`);
+export const unshareReportApi = (sessionId) => API.delete(`/api/interviews/${sessionId}/share`);
+
 export default API;
