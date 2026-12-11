@@ -10,6 +10,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { deleteResumeApi, errorMessage } from "../api/interviewApi";
 import { useAuth } from "../auth/AuthContext";
 import ConfirmDialog from "../components/ConfirmDialog";
+import QuickPractice from "../components/QuickPractice";
 import StatCard from "../components/StatCard";
 import { Card, PageHeader, PageShell } from "../components/ui";
 import useFetch from "../hooks/useFetch";
@@ -99,6 +100,8 @@ export default function Home() {
                         </Stack>
                     </Card>
                 )}
+
+                <QuickPractice resumeId={(resumes.data || [])[0]?.id} />
 
                 <Card title="Your resumes">
                     {resumes.error && <Alert severity="error">{resumes.error}</Alert>}
